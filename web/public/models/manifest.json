@@ -1,0 +1,47 @@
+[
+  {
+    "slot": "prop:bench",
+    "file": "bench/painted_wooden_bench_1k.gltf",
+    "source": "https://polyhaven.com/a/painted_wooden_bench",
+    "licence": "CC0-1.0",
+    "author": "Kirill Sannikov",
+    "scale": 1
+  },
+  {
+    "slot": "prop:desk",
+    "file": "desk/metal_office_desk_1k.gltf",
+    "source": "https://polyhaven.com/a/metal_office_desk",
+    "licence": "CC0-1.0",
+    "author": "Ulan Cabanilla",
+    "scale": 0.95
+  },
+  {
+    "slot": "prop:crt",
+    "file": "crt/television_02_1k.gltf",
+    "source": "https://polyhaven.com/a/television_02",
+    "licence": "CC0-1.0",
+    "author": "Benny Weimer",
+    "scale": 1.2
+  },
+  {
+    "slot": "texture:floor",
+    "file": "floor/floor_tiles_06_diff_1k.jpg",
+    "source": "https://polyhaven.com/a/floor_tiles_06",
+    "licence": "CC0-1.0",
+    "author": "Rob Tuytel",
+    "scale": 1
+  },
+  {
+    "slot": "highlight:james-webb-lance",
+    "file": "jwst.glb",
+    "source": "https://science.nasa.gov/3d-resources/james-webb-space-telescope-b/",
+    "licence": "NASA-media",
+    "author": "NASA / Christopher R. Meaney",
+    "scale": 0.024,
+    "position": [
+      0,
+      -0.06,
+      0
+    ]
+  }
+]
