@@ -1,6 +1,12 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { expect, test, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
+import { getGuardMood, setGuardMood } from '../../shared/guardMood'
 import Panel from './Panel'
+
+afterEach(() => {
+  vi.useRealTimers()
+  setGuardMood('idle')
+})
 
 const reply = (body: unknown, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }))
@@ -87,4 +93,127 @@ test('a verdict is shown as a card with reasons and doubt, and the input goes aw
   fireEvent.click(screen.getByRole('button', { name: 'Recommencer' }))
   expect(screen.getByLabelText(/Ta réponse/)).toBeTruthy()
   expect(screen.queryByText(/Verdict du gardien/)).toBeNull()
+})
+
+test('mood: thinking while waiting, speaking on reply, idle 1500 ms later', async () => {
+  vi.useFakeTimers()
+  let release: (r: Response) => void = () => {}
+  mockFetch(new Promise<Response>((resolve) => (release = resolve)))
+  render(<Panel onClose={() => {}} />)
+  expect(getGuardMood()).toBe('idle')
+  type('Salut')
+  expect(getGuardMood()).toBe('thinking')
+  await act(async () => {
+    release(new Response(JSON.stringify({ reply: 'Ok', done: false })))
+    await vi.advanceTimersByTimeAsync(0)
+  })
+  expect(screen.getByText('Ok')).toBeTruthy()
+  expect(getGuardMood()).toBe('speaking')
+  act(() => {
+    vi.advanceTimersByTime(1499)
+  })
+  expect(getGuardMood()).toBe('speaking')
+  act(() => {
+    vi.advanceTimersByTime(1)
+  })
+  expect(getGuardMood()).toBe('idle')
+})
+
+test('mood: a verdict sets verdict:<label> and stays', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  mockFetch(
+    reply({
+      reply: 'Fin.',
+      done: true,
+      verdict: { label: 'IA', confidence: 80, reasons: [], doubt: '' },
+    }),
+  )
+  render(<Panel onClose={() => {}} />)
+  type('Dernière')
+  await screen.findByText(/Verdict du gardien : IA/)
+  expect(getGuardMood()).toBe('verdict:IA')
+  act(() => {
+    vi.advanceTimersByTime(5000)
+  })
+  expect(getGuardMood()).toBe('verdict:IA')
+})
+
+test('mood: the verdict still shows with prefers-reduced-motion', async () => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+      onchange: null,
+    })),
+  )
+  mockFetch(
+    reply({
+      reply: 'Fin.',
+      done: true,
+      verdict: { label: 'IA', confidence: 80, reasons: [], doubt: '' },
+    }),
+  )
+  render(<Panel onClose={() => {}} />)
+  type('Dernière')
+  await screen.findByText(/Verdict du gardien : IA/)
+  expect(getGuardMood()).toBe('verdict:IA')
+  vi.unstubAllGlobals()
+})
+
+test('mood: a failed request does not leave the guard thinking', async () => {
+  mockFetch(reply({ error: 'Panne' }, 503))
+  render(<Panel onClose={() => {}} />)
+  type('Salut')
+  await screen.findByRole('alert')
+  expect(getGuardMood()).toBe('idle')
+})
+
+test('mood: Recommencer returns to idle', async () => {
+  mockFetch(
+    reply({
+      reply: 'Fin.',
+      done: true,
+      verdict: { label: 'humain', confidence: 60, reasons: [], doubt: '' },
+    }),
+  )
+  render(<Panel onClose={() => {}} />)
+  type('Dernière')
+  await screen.findByText(/Verdict du gardien : humain/)
+  expect(getGuardMood()).toBe('verdict:humain')
+  fireEvent.click(screen.getByRole('button', { name: 'Recommencer' }))
+  expect(getGuardMood()).toBe('idle')
+})
+
+test('mood: Quitter resets to idle', async () => {
+  mockFetch(
+    reply({
+      reply: 'Fin.',
+      done: true,
+      verdict: { label: 'humain', confidence: 60, reasons: [], doubt: '' },
+    }),
+  )
+  render(<Panel onClose={() => {}} />)
+  type('Dernière')
+  await screen.findByText(/Verdict du gardien : humain/)
+  fireEvent.click(screen.getByRole('button', { name: 'Quitter' }))
+  expect(getGuardMood()).toBe('idle')
+})
+
+test('mood: unmounting resets to idle and cancels the pending timer', async () => {
+  mockFetch(reply({ reply: 'Ok', done: false }))
+  const { unmount } = render(<Panel onClose={() => {}} />)
+  type('Salut')
+  await screen.findByText('Ok')
+  expect(getGuardMood()).toBe('speaking')
+  unmount()
+  expect(getGuardMood()).toBe('idle')
+  setGuardMood('verdict:IA')
+  await new Promise((r) => setTimeout(r, 1600))
+  expect(getGuardMood()).toBe('verdict:IA')
 })

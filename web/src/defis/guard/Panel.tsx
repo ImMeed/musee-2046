@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { setGuardMood } from '../../shared/guardMood'
 import { askGuard, GuardError } from './api'
 import type { GuardMessage, Verdict } from './api'
 
@@ -7,6 +8,7 @@ const GREETING =
   "Halte-là, voyageur. Je garde ce musée depuis des années et quelqu'un m'a prévenu : une IA s'est glissée parmi les visiteurs. Quelques questions, et je saurai si c'est toi. Alors, pour commencer : comment s'est passée ta journée ?"
 const MAX_LENGTH = 1000
 const MAX_ANSWERS = 8
+const SPEAKING_MS = 1500
 
 const button = 'btn'
 
@@ -55,11 +57,14 @@ export default function Panel({ onClose }: { onClose: () => void }) {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const alive = useRef(true)
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
     alive.current = true
     return () => {
       alive.current = false
+      clearTimeout(idleTimer.current)
+      setGuardMood('idle')
     }
   }, [])
 
@@ -74,6 +79,8 @@ export default function Panel({ onClose }: { onClose: () => void }) {
   const answers = messages.filter((m) => m.role === 'user').length
 
   async function ask(history: GuardMessage[]) {
+    clearTimeout(idleTimer.current)
+    setGuardMood('thinking')
     setBusy(true)
     setError(null)
     try {
@@ -84,8 +91,15 @@ export default function Panel({ onClose }: { onClose: () => void }) {
         setVerdict(result.verdict ?? null)
         setFinished(true)
       }
+      if (result.done && result.verdict) {
+        setGuardMood(`verdict:${result.verdict.label}`)
+      } else {
+        setGuardMood('speaking')
+        idleTimer.current = setTimeout(() => setGuardMood('idle'), SPEAKING_MS)
+      }
     } catch (err) {
       if (!alive.current) return
+      setGuardMood('idle')
       setError(err instanceof GuardError ? err.message : 'Le gardien ne répond pas.')
     } finally {
       if (alive.current) {
@@ -106,6 +120,8 @@ export default function Panel({ onClose }: { onClose: () => void }) {
   }
 
   function restart() {
+    clearTimeout(idleTimer.current)
+    setGuardMood('idle')
     setMessages(startMessages())
     setVerdict(null)
     setFinished(false)
@@ -122,7 +138,14 @@ export default function Panel({ onClose }: { onClose: () => void }) {
         <h2 id="guard-title" className="headline text-5xl">
           Le gardien
         </h2>
-        <button type="button" onClick={onClose} className={button}>
+        <button
+          type="button"
+          onClick={() => {
+            setGuardMood('idle')
+            onClose()
+          }}
+          className={button}
+        >
           Quitter
         </button>
       </header>
