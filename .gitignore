@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.venv/
+.env
+.dev.vars
+__pycache__/
+.wrangler/
+.pytest_cache/
+.ruff_cache/
+spike/
+.superpowers/
+python_modules/
+docs/.venv-workers/
+docs/
