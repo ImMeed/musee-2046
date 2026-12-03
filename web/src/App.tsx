@@ -1,8 +1,10 @@
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import Hall from './hall/Hall'
 import ExhibitPage from './museum/ExhibitPage'
 import RoomPage from './museum/RoomPage'
 import RoomsPage from './museum/RoomsPage'
+import Torch from './story/Torch'
+import WakeUp from './story/WakeUp'
 
 export function AppRoutes() {
   return (
@@ -15,4 +17,13 @@ export function AppRoutes() {
   )
 }
 
-export default AppRoutes
+export default function App() {
+  const { pathname } = useLocation()
+  return (
+    <>
+      <AppRoutes />
+      {pathname === '/' && <Torch />}
+      <WakeUp />
+    </>
+  )
+}
