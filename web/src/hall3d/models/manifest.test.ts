@@ -39,6 +39,11 @@ describe('parseManifest', () => {
     expect([...entries.keys()]).toEqual(['highlight:james-webb-lance', 'texture:floor'])
   })
 
+  it('accepts NASA media-guideline models', () => {
+    const { entries } = parseManifest([{ ...valid, slot: 'highlight:curiosity-rover-mars', licence: 'NASA-media' }])
+    expect(entries.size).toBe(1)
+  })
+
   it('rejects a non-commercial licence, naming the licence', () => {
     const { entries, rejected } = parseManifest([{ ...valid, licence: 'CC-BY-NC-4.0' }])
     expect(entries.size).toBe(0)

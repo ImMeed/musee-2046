@@ -8,7 +8,7 @@ export interface ModelEntry {
   slot: Slot
   file: string
   source: string
-  licence: 'CC0-1.0' | 'CC-BY-4.0'
+  licence: 'CC0-1.0' | 'CC-BY-4.0' | 'NASA-media'
   author: string
   scale: number
   position?: Vec3
@@ -19,7 +19,8 @@ export interface ModelEntry {
 export const MANIFEST_URL = '/models/manifest.json'
 
 const PROPS: readonly string[] = ['bench', 'rope', 'column', 'crt', 'desk', 'typewriter', 'scoreboard', 'display-case']
-const LICENCES: readonly string[] = ['CC0-1.0', 'CC-BY-4.0']
+// NASA-media: NASA 3D Resources carry no CC licence, only NASA's media usage guidelines.
+const LICENCES: readonly string[] = ['CC0-1.0', 'CC-BY-4.0', 'NASA-media']
 
 function isSlot(value: unknown): value is Slot {
   if (typeof value !== 'string') return false
