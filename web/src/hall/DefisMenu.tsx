@@ -3,14 +3,14 @@ import { defis } from '../defis/registry'
 
 export default function DefisMenu() {
   return (
-    <nav aria-label="Défis">
-      <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
+    <nav aria-label="Défis" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+      <span aria-hidden="true" className="micro text-memory">
+        Défis
+      </span>
+      <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
         {defis.map((defi) => (
           <li key={defi.id}>
-            <Link
-              to={`/?defi=${defi.id}`}
-              className="text-stone-100 underline underline-offset-4 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-            >
+            <Link to={`/?defi=${defi.id}`} className="nav-link inline-block py-1">
               {defi.label}
             </Link>
           </li>

@@ -41,18 +41,26 @@ export default function DefiDrawer({ defi, onClose }: { defi: DefiEntry; onClose
   }, [onClose])
 
   return (
-    <div className="fixed inset-0 z-20 flex justify-end bg-black/50">
+    <div className="drawer-backdrop fixed inset-0 z-20 flex justify-end">
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label={defi.label}
         tabIndex={-1}
-        className="h-full w-full overflow-y-auto border-l border-stone-500 bg-stone-900 text-stone-100 shadow-2xl focus:outline-none md:w-[480px]"
+        className="drawer-panel flex h-full w-full flex-col border-l border-night-3 bg-night-2 text-bone shadow-[0_0_60px_rgb(10_15_28/0.8)] focus:outline-none md:w-[480px]"
       >
-        <Suspense fallback={<p className="p-6 text-stone-200">Chargement…</p>}>
-          <defi.Panel onClose={onClose} />
-        </Suspense>
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-night-3 px-4 py-3 sm:px-6">
+          <p className="micro truncate">Défi · {defi.label}</p>
+          <button type="button" onClick={onClose} className="btn shrink-0 px-3 py-1.5">
+            Fermer le défi
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <Suspense fallback={<p className="micro p-6">Chargement…</p>}>
+            <defi.Panel onClose={onClose} />
+          </Suspense>
+        </div>
       </div>
     </div>
   )

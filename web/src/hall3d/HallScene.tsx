@@ -1,192 +1,415 @@
-import { Edges } from '@react-three/drei'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
+import type { ThreeElements, ThreeEvent } from '@react-three/fiber'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { BackSide, CanvasTexture, DoubleSide, Light, Mesh, MeshStandardMaterial, Object3D, SRGBColorSpace } from 'three'
+import type { Group, InstancedMesh } from 'three'
 import type { DefiId } from '../defis/registry'
+import CameraRig from './CameraRig'
+import { ANCHORS, WIDE, damp } from './camera'
+import type { Vec3 } from './camera'
 
-type Vec3 = [number, number, number]
+// Same hex values as the @theme tokens in index.css.
+const NIGHT = '#0a0f1c'
+const NIGHT_2 = '#121a2c'
+const NIGHT_3 = '#1c2740'
+const BONE = '#ece8df'
+const AMBER = '#ffb347'
+const FUTURE = '#5ee6e0'
 
-const LINE = '#6f8fc4'
-const LINE_HOT = '#ffe9a8'
-const FILL = '#16213a'
-const GLOW = '#ffcf6b'
+const SOLID = '#1a2336'
+const HOT_LEVEL = 2.4
+const GLOW_LAMBDA = 20
 
-interface PartProps {
-  position: Vec3
-  size: Vec3
-  hot: boolean
-  screen?: boolean
+function Solid({ color = SOLID }: { color?: string }) {
+  return <meshStandardMaterial color={color} roughness={0.85} metalness={0.05} flatShading />
 }
 
-function Part({ position, size, hot, screen = false }: PartProps) {
+/** Emissive surface whose brightness follows its object's light level. */
+function Glow({ color, base, map }: { color: string; base: number; map?: CanvasTexture }) {
   return (
-    <mesh position={position}>
-      <boxGeometry args={size} />
-      <meshStandardMaterial
-        color={screen ? '#0f3b46' : FILL}
-        emissive={hot ? GLOW : screen ? '#2aa6b8' : '#000000'}
-        emissiveIntensity={hot ? 0.35 : screen ? 0.5 : 0}
-        roughness={0.9}
-      />
-      <Edges color={hot ? LINE_HOT : LINE} threshold={15} />
-    </mesh>
+    <meshStandardMaterial
+      color={NIGHT}
+      emissive={map ? '#ffffff' : color}
+      emissiveMap={map}
+      emissiveIntensity={base}
+      userData={{ glow: base }}
+      roughness={0.6}
+      side={DoubleSide}
+    />
   )
 }
 
-interface ObjectProps {
-  hot: boolean
+/** The object's own practical light. */
+function Practical({ base, ...props }: { base: number } & ThreeElements['pointLight']) {
+  return <pointLight {...props} intensity={base} decay={2} userData={{ glow: base }} />
 }
 
-function Archway({ hot }: ObjectProps) {
+function applyGlow(root: Object3D, level: number) {
+  root.traverse((node) => {
+    const base: unknown = node.userData.glow
+    if (node instanceof Light && typeof base === 'number') node.intensity = base * level
+    if (node instanceof Mesh && node.material instanceof MeshStandardMaterial) {
+      const glow: unknown = node.material.userData.glow
+      if (typeof glow === 'number') node.material.emissiveIntensity = glow * level
+    }
+  })
+}
+
+function useCanvasTexture(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, w: number, h: number) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d')
+    if (ctx) draw(ctx, w, h)
+    const t = new CanvasTexture(canvas)
+    t.colorSpace = SRGBColorSpace
+    return t
+  }, [draw, w, h])
+  useEffect(() => () => texture.dispose(), [texture])
+  return texture
+}
+
+const MONO = '"JetBrains Mono", Consolas, monospace'
+
+function drawCrt(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.fillStyle = '#1a1308'
+  ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = AMBER
+  ctx.font = `16px ${MONO}`
+  const lines = ['> curl musee-2046', '', 'MUSÉE 2046 · TERMINAL', 'salles ......... 6', 'souvenirs ... 23 %', '', '> _']
+  lines.forEach((line, i) => ctx.fillText(line, 14, 28 + i * 22))
+  ctx.fillStyle = 'rgb(10 15 28 / 0.45)'
+  for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1)
+}
+
+function drawScoreboard(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.fillStyle = NIGHT
+  ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = AMBER
+  ctx.font = `bold 40px ${MONO}`
+  ctx.fillText('PANTHÉON', 28, 56)
+  ctx.font = `bold 30px ${MONO}`
+  ;['01 ······· 2046', '02 ······· 2041', '03 ······· 2033'].forEach((row, i) => ctx.fillText(row, 28, 120 + i * 44))
+  ctx.fillStyle = NIGHT
+  for (let x = 0; x < w; x += 4) ctx.fillRect(x, 0, 1, h)
+  for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1)
+}
+
+/** Rotation about Y that turns an object at `anchor` towards the doorway camera. */
+function faceDoorway(anchor: Vec3): Vec3 {
+  return [0, Math.atan2(WIDE.position[0] - anchor[0], WIDE.position[2] - anchor[2]), 0]
+}
+
+function Archway() {
   return (
     <>
-      <Part hot={hot} position={[-1.1, 1.6, 0]} size={[0.5, 3.2, 0.5]} />
-      <Part hot={hot} position={[1.1, 1.6, 0]} size={[0.5, 3.2, 0.5]} />
-      <Part hot={hot} position={[0, 3.45, 0]} size={[2.7, 0.5, 0.5]} />
-      <Part hot={hot} position={[0, 1.5, -0.2]} size={[1.7, 3, 0.05]} screen />
+      <mesh position={[-1.25, 1.7, 0]}>
+        <boxGeometry args={[0.5, 3.4, 0.6]} />
+        <Solid />
+      </mesh>
+      <mesh position={[1.25, 1.7, 0]}>
+        <boxGeometry args={[0.5, 3.4, 0.6]} />
+        <Solid />
+      </mesh>
+      <mesh position={[0, 3.65, 0]}>
+        <boxGeometry args={[3, 0.5, 0.6]} />
+        <Solid />
+      </mesh>
+      <mesh position={[0, 1.7, -0.2]}>
+        <planeGeometry args={[2, 3.4]} />
+        <Glow color={AMBER} base={0.9} />
+      </mesh>
+      <mesh position={[0, 0.005, 0.9]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[2, 1.2]} />
+        <Glow color={AMBER} base={0.08} />
+      </mesh>
+      <Practical base={9} color={AMBER} position={[0, 1.6, 0.9]} distance={9} />
     </>
   )
 }
 
-function GuardBooth({ hot }: ObjectProps) {
+function GuardBooth() {
   return (
     <>
-      <Part hot={hot} position={[0, 1.1, 0]} size={[1.8, 2.2, 1.4]} />
-      <Part hot={hot} position={[0, 2.3, 0]} size={[2.1, 0.15, 1.7]} />
-      <Part hot={hot} position={[0, 1.5, 0.72]} size={[0.9, 0.6, 0.05]} screen />
+      <mesh position={[0, 1.1, 0]}>
+        <boxGeometry args={[1.8, 2.2, 1.4]} />
+        <Solid />
+      </mesh>
+      <mesh position={[0, 2.26, 0]}>
+        <boxGeometry args={[2.1, 0.12, 1.7]} />
+        <Solid color={NIGHT_3} />
+      </mesh>
+      <mesh position={[0, 1.6, 0.705]}>
+        <planeGeometry args={[1.2, 0.7]} />
+        <Glow color={AMBER} base={0.12} />
+      </mesh>
+      <mesh position={[0, 1.15, 0.85]}>
+        <boxGeometry args={[1.9, 0.08, 0.4]} />
+        <Solid color={NIGHT_3} />
+      </mesh>
+      <mesh position={[0.55, 1.21, 0.85]}>
+        <cylinderGeometry args={[0.08, 0.09, 0.04, 10]} />
+        <Solid />
+      </mesh>
+      <mesh position={[0.55, 1.4, 0.85]} rotation={[0.25, 0, 0]}>
+        <boxGeometry args={[0.03, 0.36, 0.03]} />
+        <Solid />
+      </mesh>
+      <mesh position={[0.55, 1.6, 0.92]}>
+        <coneGeometry args={[0.13, 0.15, 10, 1, true]} />
+        <Solid color={NIGHT_3} />
+      </mesh>
+      <mesh position={[0.55, 1.53, 0.92]}>
+        <sphereGeometry args={[0.04, 8, 6]} />
+        <Glow color={AMBER} base={2.5} />
+      </mesh>
+      <Practical base={3} color={AMBER} position={[0.55, 1.45, 1]} distance={3.5} />
     </>
   )
 }
 
-function Terminal({ hot }: ObjectProps) {
+function Terminal() {
+  const screen = useCanvasTexture(drawCrt, 256, 192)
   return (
     <>
-      <Part hot={hot} position={[0, 0.4, 0]} size={[1.4, 0.8, 1]} />
-      <Part hot={hot} position={[0, 1.2, 0]} size={[0.9, 0.8, 0.8]} />
-      <Part hot={hot} position={[0, 1.25, 0.41]} size={[0.65, 0.5, 0.05]} screen />
-      <Part hot={hot} position={[0, 0.83, 0.65]} size={[0.8, 0.06, 0.3]} />
+      <mesh position={[0, 0.375, 0]}>
+        <boxGeometry args={[1.4, 0.75, 0.9]} />
+        <Solid />
+      </mesh>
+      <mesh position={[0, 1.1, 0]}>
+        <boxGeometry args={[0.8, 0.7, 0.75]} />
+        <Solid color={NIGHT_3} />
+      </mesh>
+      <mesh position={[0, 1.1, -0.45]}>
+        <boxGeometry args={[0.6, 0.5, 0.4]} />
+        <Solid color={NIGHT_3} />
+      </mesh>
+      <mesh position={[0, 1.12, 0.38]}>
+        <planeGeometry args={[0.62, 0.46]} />
+        <Glow color={AMBER} base={1.4} map={screen} />
+      </mesh>
+      <mesh position={[0, 0.78, 0.6]}>
+        <boxGeometry args={[0.7, 0.05, 0.25]} />
+        <Solid />
+      </mesh>
+      <Practical base={2.5} color={AMBER} position={[0, 1.12, 0.85]} distance={4} />
     </>
   )
 }
 
-function Desk({ hot }: ObjectProps) {
+function Desk() {
   return (
     <>
-      <Part hot={hot} position={[0, 0.8, 0]} size={[2.2, 0.1, 1]} />
-      {([-1, 1] as const).flatMap((sx) =>
-        ([-1, 1] as const).map((sz) => (
-          <Part key={`${sx}${sz}`} hot={hot} position={[sx * 1, 0.4, sz * 0.4]} size={[0.1, 0.8, 0.1]} />
+      <mesh position={[0, 0.78, 0]}>
+        <boxGeometry args={[2, 0.08, 0.9]} />
+        <Solid />
+      </mesh>
+      {[-0.92, 0.92].flatMap((x) =>
+        [-0.38, 0.38].map((z) => (
+          <mesh key={`${x}${z}`} position={[x, 0.37, z]}>
+            <boxGeometry args={[0.07, 0.74, 0.07]} />
+            <Solid />
+          </mesh>
         )),
       )}
-      <Part hot={hot} position={[0, 0.97, 0]} size={[0.5, 0.2, 0.4]} />
-      <Part hot={hot} position={[0, 1.25, -0.15]} size={[0.3, 0.4, 0.02]} />
+      <group position={[-0.25, 0, 0]}>
+        <mesh position={[0, 0.88, 0]}>
+          <boxGeometry args={[0.5, 0.12, 0.38]} />
+          <Solid color={NIGHT_3} />
+        </mesh>
+        <mesh position={[0, 0.96, 0.08]} rotation={[-0.35, 0, 0]}>
+          <boxGeometry args={[0.46, 0.06, 0.2]} />
+          <Solid />
+        </mesh>
+        <mesh position={[0, 1.02, -0.1]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.04, 0.04, 0.56, 8]} />
+          <Solid color={NIGHT_3} />
+        </mesh>
+        <mesh position={[0, 1.2, -0.12]} rotation={[-0.15, 0, 0]}>
+          <planeGeometry args={[0.32, 0.36]} />
+          <meshStandardMaterial color={BONE} roughness={0.9} side={DoubleSide} />
+        </mesh>
+      </group>
+      <group position={[0.55, 0, 0.05]}>
+        <mesh position={[0, 0.835, 0]}>
+          <cylinderGeometry args={[0.1, 0.11, 0.03, 10]} />
+          <Solid color={NIGHT_3} />
+        </mesh>
+        <mesh position={[0, 0.98, 0]}>
+          <cylinderGeometry args={[0.012, 0.012, 0.3, 6]} />
+          <Solid />
+        </mesh>
+        <mesh position={[0, 1.13, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.09, 0.09, 0.42, 12, 1, true, 0, Math.PI]} />
+          <meshStandardMaterial
+            color="#1f4d3a"
+            emissive="#2f8a5f"
+            emissiveIntensity={0.25}
+            userData={{ glow: 0.25 }}
+            roughness={0.4}
+            side={DoubleSide}
+          />
+        </mesh>
+        <mesh position={[0, 1.09, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.025, 0.025, 0.3, 8]} />
+          <Glow color={AMBER} base={2} />
+        </mesh>
+        <Practical base={2.5} color={AMBER} position={[0, 1.02, 0.05]} distance={3} />
+      </group>
     </>
   )
 }
 
-function Panel({ hot, children }: ObjectProps & { children: ReactNode }) {
+function WallPanel({ children }: { children: ReactNode }) {
   return (
     <>
-      <Part hot={hot} position={[0, 0, 0]} size={[2.4, 1.4, 0.1]} />
+      <mesh>
+        <boxGeometry args={[2.6, 1.5, 0.12]} />
+        <Solid color={NIGHT_2} />
+      </mesh>
       {children}
     </>
   )
 }
 
-function Scoreboard({ hot }: ObjectProps) {
+function Scoreboard() {
+  const leds = useCanvasTexture(drawScoreboard, 512, 256)
   return (
-    <Panel hot={hot}>
-      {[0.4, 0, -0.4].map((y, i) => (
-        <Part key={y} hot={hot} position={[-0.2 - i * 0.1, y, 0.08]} size={[1.6 - i * 0.3, 0.15, 0.05]} />
-      ))}
-    </Panel>
+    <WallPanel>
+      <mesh position={[0, 0, 0.065]}>
+        <planeGeometry args={[2.4, 1.3]} />
+        <Glow color={AMBER} base={1.3} map={leds} />
+      </mesh>
+      <Practical base={2} color={AMBER} position={[0, 0, 0.8]} distance={3.5} />
+    </WallPanel>
   )
 }
 
-function VisitorsWall({ hot }: ObjectProps) {
-  const cells = [-0.7, 0, 0.7].flatMap((x) => [0.3, -0.3].map((y) => [x, y] as const))
+const VISITORS = 72
+
+/** Deterministic scatter so the wall looks the same on every load. */
+function hash(n: number) {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453
+  return s - Math.floor(s)
+}
+
+function VisitorsWall() {
+  const dots = useRef<InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const mesh = dots.current
+    if (!mesh) return
+    const dummy = new Object3D()
+    for (let i = 0; i < VISITORS; i++) {
+      dummy.position.set((hash(i) - 0.5) * 2.3, (hash(i + 101) - 0.5) * 1.25, 0.075)
+      dummy.updateMatrix()
+      mesh.setMatrixAt(i, dummy.matrix)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+  }, [])
   return (
-    <Panel hot={hot}>
-      {cells.map(([x, y]) => (
-        <Part key={`${x}${y}`} hot={hot} position={[x, y, 0.08]} size={[0.5, 0.4, 0.05]} />
-      ))}
-    </Panel>
+    <WallPanel>
+      <instancedMesh ref={dots} args={[undefined, undefined, VISITORS]}>
+        <boxGeometry args={[0.035, 0.035, 0.02]} />
+        <Glow color={FUTURE} base={2.2} />
+      </instancedMesh>
+      <Practical base={1.6} color={FUTURE} position={[0, 0, 0.8]} distance={3.5} />
+    </WallPanel>
   )
 }
 
-const OBJECTS: Record<DefiId, { position: Vec3; Component: (p: ObjectProps) => ReactNode }> = {
-  musee: { position: [0, 0, -4.6], Component: Archway },
-  guard: { position: [-4.2, 0, -1.5], Component: GuardBooth },
-  terminal: { position: [4.2, 0, -1.5], Component: Terminal },
-  docagent: { position: [0, 0, 1], Component: Desk },
-  halloffame: { position: [4.6, 2.6, -4.85], Component: Scoreboard },
-  visitors: { position: [-4.6, 2.6, -4.85], Component: VisitorsWall },
-}
-
-function isObjectId(id: string): id is keyof typeof OBJECTS {
-  return id in OBJECTS
+const OBJECTS: Record<DefiId, { Component: () => ReactNode; rotation: Vec3 }> = {
+  musee: { Component: Archway, rotation: [0, 0, 0] },
+  guard: { Component: GuardBooth, rotation: faceDoorway(ANCHORS.guard) },
+  terminal: { Component: Terminal, rotation: faceDoorway(ANCHORS.terminal) },
+  docagent: { Component: Desk, rotation: faceDoorway(ANCHORS.docagent) },
+  halloffame: { Component: Scoreboard, rotation: [0, 0, 0] },
+  visitors: { Component: VisitorsWall, rotation: [0, 0, 0] },
 }
 
 interface HallObjectProps {
-  id: keyof typeof OBJECTS
+  id: DefiId
   hot: boolean
-  onHover: (id: string | null) => void
-  onSelect: (id: string) => void
+  reduced: boolean
+  onHover: (id: DefiId | null) => void
+  onSelect: (id: DefiId) => void
 }
 
-function HallObject({ id, hot, onHover, onSelect }: HallObjectProps) {
-  const { position, Component } = OBJECTS[id]
+function HallObject({ id, hot, reduced, onHover, onSelect }: HallObjectProps) {
+  const { Component, rotation } = OBJECTS[id]
+  const group = useRef<Group>(null)
+  const level = useRef(1)
+  const goal = hot ? HOT_LEVEL : 1
+  const invalidate = useThree((s) => s.invalidate)
+
+  useEffect(() => {
+    if (!reduced || !group.current) return
+    level.current = goal
+    applyGlow(group.current, goal)
+    invalidate()
+  }, [reduced, goal, invalidate])
+
+  useFrame((_, dt) => {
+    if (reduced || !group.current || Math.abs(level.current - goal) < 1e-3) return
+    level.current = damp(level.current, goal, GLOW_LAMBDA, Math.min(dt, 0.1))
+    applyGlow(group.current, level.current)
+  })
+
   return (
     <group
-      position={position}
-      onPointerOver={(e) => {
+      ref={group}
+      position={ANCHORS[id]}
+      rotation={rotation}
+      onPointerOver={(e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation()
         onHover(id)
       }}
       onPointerOut={() => onHover(null)}
-      onClick={(e) => {
+      onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation()
         onSelect(id)
       }}
     >
-      <Component hot={hot} />
+      <Component />
     </group>
   )
 }
 
-function Drift() {
-  useFrame(({ camera, clock }) => {
-    camera.position.x = Math.sin(clock.elapsedTime * 0.15) * 0.6
-    camera.lookAt(0, 1.5, -2)
-  })
-  return null
-}
-
 interface HallSceneProps {
-  ids: string[]
-  active: string | null
-  drift: boolean
-  onHover: (id: string | null) => void
-  onSelect: (id: string) => void
+  ids: DefiId[]
+  active: DefiId | null
+  focused: DefiId | null
+  reduced: boolean
+  onHover: (id: DefiId | null) => void
+  onSelect: (id: DefiId) => void
 }
 
-export default function HallScene({ ids, active, drift, onHover, onSelect }: HallSceneProps) {
+export default function HallScene({ ids, active, focused, reduced, onHover, onSelect }: HallSceneProps) {
   return (
     <>
-      <color attach="background" args={['#0b1226']} />
-      <fog attach="fog" args={['#0b1226', 9, 18]} />
-      <ambientLight intensity={0.9} color="#7f97c9" />
-      <pointLight position={[0, 4.2, 1]} intensity={25} color="#9db4e8" />
-      <pointLight position={[0, 2, -3]} intensity={10} color={GLOW} />
-      <mesh position={[0, 2.5, 0]}>
-        <boxGeometry args={[14, 5, 12]} />
-        <meshStandardMaterial color="#111a30" side={1} roughness={1} />
-        <Edges color="#3b4f7a" threshold={15} />
+      <color attach="background" args={[NIGHT]} />
+      <fog attach="fog" args={[NIGHT, 9, 24]} />
+      <hemisphereLight args={[NIGHT_3, NIGHT, 0.9]} />
+      <mesh position={[0, 2.5, 1.25]}>
+        <boxGeometry args={[14, 5, 14.5]} />
+        <meshStandardMaterial color="#0f1626" roughness={0.95} side={BackSide} />
       </mesh>
-      <gridHelper args={[14, 14, '#2e4170', '#1d2a4a']} position={[0, 0.01, 0]} />
-      {ids.filter(isObjectId).map((id) => (
-        <HallObject key={id} id={id} hot={active === id} onHover={onHover} onSelect={onSelect} />
+      <mesh position={[0, 0.002, 1.25]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[14, 14.5]} />
+        <meshStandardMaterial color={NIGHT_2} roughness={0.55} metalness={0.1} />
+      </mesh>
+      {ids.map((id) => (
+        <HallObject
+          key={id}
+          id={id}
+          hot={active === id || focused === id}
+          reduced={reduced}
+          onHover={onHover}
+          onSelect={onSelect}
+        />
       ))}
-      {drift && <Drift />}
+      <CameraRig focused={focused} reduced={reduced} />
     </>
   )
 }
