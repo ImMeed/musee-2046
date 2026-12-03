@@ -1,0 +1,201 @@
+import { expect, test } from 'vitest'
+import worker from '../src/index.ts'
+import { Store } from '../src/store.ts'
+import { isTerminalClient, render } from '../src/terminal/render.ts'
+import type { Museum } from '../../web/src/shared/types.ts'
+import seed from '../../web/public/data/exhibits.json'
+import { DictKV, fakeEnv } from './fakes.ts'
+
+const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36'
+// eslint-disable-next-line no-control-regex
+const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, '')
+
+const get = (path: string, headers: Record<string, string>) =>
+  worker.fetch(new Request(`https://musee.test${path}`, { headers }), fakeEnv())
+
+test('terminal client detection', () => {
+  expect(isTerminalClient('curl/8.5.0', '*/*')).toBe(true)
+  expect(isTerminalClient('Wget/1.21', null)).toBe(true)
+  expect(isTerminalClient('HTTPie/3.2', '*/*')).toBe(true)
+  expect(isTerminalClient('CURL/8.0', '*/*')).toBe(true)
+  expect(isTerminalClient(CHROME, '*/*')).toBe(false)
+  expect(isTerminalClient(null, '*/*')).toBe(false)
+})
+
+test('curl root is a plain text pitch within 80 columns', async () => {
+  const res = await get('/', { 'user-agent': 'curl/8.5.0', accept: '*/*' })
+  expect(res.status).toBe(200)
+  expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8')
+  const body = await res.text()
+  const text = stripAnsi(body)
+  expect(text).toContain('Musée 2046'.toUpperCase())
+  expect(text).toContain('https://musee.test/api/rooms/')
+  expect(text).not.toContain('<')
+  for (const line of text.split('\n')) expect([...line].length).toBeLessThanOrEqual(80)
+})
+
+test('a browser gets the static page', async () => {
+  const res = await get('/', { 'user-agent': CHROME, accept: '*/*' })
+  expect(res.headers.get('content-type')).toBe('text/html')
+  expect(await res.text()).toMatch(/^<!doctype html/)
+})
+
+test('unknown path from curl is a text 404', async () => {
+  const res = await get('/salle/nope', { 'user-agent': 'curl/8.5.0' })
+  expect(res.status).toBe(404)
+  expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8')
+  const body = await res.text()
+  expect(body).toContain('Souvenir introuvable')
+  expect(body).not.toContain('<')
+})
+
+const museum = seed as Museum
+const ORIGIN = 'https://musee.test'
+const newStore = () => new Store(new DictKV(), museum)
+
+async function screen(path: string, store = newStore()) {
+  const page = await render(path, store, ORIGIN)
+  if (!page) throw new Error(`no screen for ${path}`)
+  return { status: page.status, raw: page.body, text: stripAnsi(page.body) }
+}
+
+function expectPlainScreen(text: string) {
+  expect(text).not.toContain('<')
+  for (const line of text.split('\n')) expect([...line].length).toBeLessThanOrEqual(80)
+}
+
+const sorted = (room: string) =>
+  museum.exhibits.filter((e) => e.room === room).sort((a, b) => a.year - b.year || a.title.localeCompare(b.title))
+
+test('root lists the commands, shows the map and no longer says bientôt', async () => {
+  const { status, text, raw } = await screen('/')
+  expect(status).toBe(200)
+  expect(text).not.toContain('bientôt')
+  expect(text).toContain(`curl -sL ${ORIGIN}/salles`)
+  expect(text).toContain(`curl -sL ${ORIGIN}/salle/`)
+  expect(text).toContain(`curl -sL ${ORIGIN}/expo/`)
+  for (const room of museum.rooms) expect(text).toContain(room.title.toUpperCase())
+  expect(text).toContain('┌')
+  expect(raw).toContain('\x1b[')
+  expectPlainScreen(text)
+})
+
+test('root map marks lit rooms', async () => {
+  const store = newStore()
+  const dark = (await screen('/', store)).text
+  expect(dark).not.toContain('allumée')
+  await store.light('espace')
+  const lit = (await screen('/', store)).text
+  expect(lit.match(/allumée/g)).toHaveLength(1)
+  expectPlainScreen(lit)
+})
+
+test('/salles lists the rooms with exhibit counts and lit status', async () => {
+  const store = newStore()
+  await store.light('espace')
+  const { status, text, raw } = await screen('/salles', store)
+  expect(status).toBe(200)
+  for (const room of museum.rooms) {
+    const row = text.split('\n').find((l) => l.includes(room.id) && l.includes(room.title))
+    expect(row, room.id).toBeDefined()
+    expect(row).toContain(`${museum.exhibits.filter((e) => e.room === room.id).length} expo`)
+    expect(row).toContain(room.id === 'espace' ? 'allumée' : 'éteinte')
+  }
+  expect(raw).toContain('\x1b[')
+  expectPlainScreen(text)
+})
+
+test('/salle/<roomId> lists the exhibits by year', async () => {
+  for (const room of museum.rooms) {
+    const { status, text } = await screen(`/salle/${room.id}`)
+    expect(status).toBe(200)
+    expect(text).toContain(room.title.toUpperCase())
+    const exhibits = sorted(room.id)
+    expect(exhibits.length).toBeGreaterThan(0)
+    let cursor = 0
+    for (const e of exhibits) {
+      const at = text.indexOf(e.id, cursor)
+      expect(at, e.id).toBeGreaterThanOrEqual(cursor)
+      cursor = at
+      expect(text).toContain(e.title)
+      expect(text).toContain(String(e.year))
+      expect(text).toContain(e.kind === 'real' ? 'réel' : 'imaginé')
+    }
+    expectPlainScreen(text)
+  }
+})
+
+test('/salle/<roomId> shows whether the room is lit', async () => {
+  const store = newStore()
+  expect((await screen('/salle/espace', store)).text).toContain('éteinte')
+  expect((await screen('/salle/espace', store)).text).toContain('/api/rooms/espace/light')
+  await store.light('espace')
+  const after = (await screen('/salle/espace', store)).text
+  expect(after).toContain('allumée')
+  expect(after).not.toContain('éteinte')
+  expect((await screen('/salle/sante', store)).text).toContain('éteinte')
+})
+
+test('/expo/<exhibitId> shows the full exhibit', async () => {
+  for (const e of museum.exhibits) {
+    const { status, text } = await screen(`/expo/${e.id}`)
+    expect(status).toBe(200)
+    expect(text).toContain(e.title)
+    expect(text).toContain(String(e.year))
+    expect(text).toContain(museum.rooms.find((r) => r.id === e.room)?.title)
+    expect(text).toContain(e.kind === 'real' ? 'réel' : 'imaginé')
+    expect(text.replace(/\s+/g, ' ')).toContain(e.summary.replace(/\s+/g, ' ').slice(0, 40))
+    for (const url of e.sources) expect(text.replaceAll('\n', '')).toContain(url.slice(0, 60))
+    expectPlainScreen(text)
+  }
+})
+
+test('/expo wraps long bodies and sanitises angle brackets', async () => {
+  const store = newStore()
+  const exhibit = await store.add({
+    title: 'Test <b>gras</b>',
+    year: 2030,
+    room: 'climat',
+    kind: 'imagined',
+    summary: 'Résumé <i>court</i>.',
+    body: `${'mot '.repeat(60)}\n\n${'x'.repeat(200)}`,
+    sources: [`https://example.org/${'a'.repeat(120)}`],
+  })
+  const { status, text } = await screen(`/expo/${exhibit.id}`, store)
+  expect(status).toBe(200)
+  expect(text).toContain('Test ')
+  expectPlainScreen(text)
+  const list = (await screen('/salle/climat', store)).text
+  expect(list).toContain(exhibit.id)
+  expectPlainScreen(list)
+})
+
+test('unknown rooms, exhibits and paths are readable 404s', async () => {
+  for (const path of ['/salle/nope', '/salle', '/expo/nope', '/expo', '/nimporte/quoi', '/salle/<script>']) {
+    const { status, text, raw } = await screen(path)
+    expect(status, path).toBe(404)
+    expect(text, path).toContain('Souvenir introuvable')
+    expect(text, path).toContain(`${ORIGIN}/salles`)
+    expect(raw).not.toContain('<')
+    expectPlainScreen(text)
+  }
+})
+
+test('trailing slashes and percent-encoding are tolerated', async () => {
+  expect((await screen('/salles/')).status).toBe(200)
+  expect((await screen('/salle/sante/')).status).toBe(200)
+  expect((await screen('/expo/%zz')).status).toBe(404)
+})
+
+test('end to end: lighting a room over HTTP shows up in curl screens', async () => {
+  const env = fakeEnv()
+  const curl = { 'user-agent': 'curl/8.5.0' }
+  const call = (path: string, init: RequestInit = {}) =>
+    worker.fetch(new Request(`${ORIGIN}${path}`, { headers: curl, ...init }), env)
+  expect(await (await call('/salles')).text()).not.toContain('allumée')
+  expect((await call('/api/rooms/espace/light', { method: 'POST' })).status).toBe(200)
+  const res = await call('/salles')
+  expect(res.status).toBe(200)
+  expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8')
+  expect(stripAnsi(await res.text())).toContain('allumée')
+})

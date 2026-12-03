@@ -1,0 +1,32 @@
+import type { ChatMessage } from '../../web/src/shared/types.ts'
+
+export class LLMBusy extends Error {
+  constructor() {
+    super('LLM rate limited')
+    this.name = 'LLMBusy'
+  }
+}
+
+const ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
+
+export async function complete(
+  system: string,
+  messages: ChatMessage[],
+  opts: { apiKey: string; model: string; maxTokens?: number; fetcher?: typeof fetch },
+): Promise<string> {
+  if (!opts.apiKey) throw new Error('GROQ_API_KEY not set')
+  const fetcher = opts.fetcher ?? fetch
+  const res = await fetcher(ENDPOINT, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${opts.apiKey}` },
+    body: JSON.stringify({
+      model: opts.model,
+      messages: [{ role: 'system', content: system }, ...messages],
+      max_tokens: opts.maxTokens ?? 600,
+    }),
+  })
+  if (res.status === 429) throw new LLMBusy()
+  if (!res.ok) throw new Error(`LLM request failed with status ${res.status}`)
+  const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
+  return data.choices?.[0]?.message?.content ?? ''
+}
