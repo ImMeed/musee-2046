@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises'
 import { renderError, renderExhibit, renderHome, renderRoom, renderRooms } from './render.ts'
 
-const origin = 'http://localhost:8787'
+const origin = process.env.ORIGIN ?? 'http://localhost:8787'
 const path = process.argv[2] ?? '/'
 
 async function main() {

@@ -25,7 +25,23 @@ If local Wrangler crashes, preview the exact terminal renderer without
 ```sh
 node --experimental-strip-types src/terminal/preview.mjs /
 node --experimental-strip-types src/terminal/preview.mjs /salles
+# check the 80-column layout with the production origin
+ORIGIN=https://musee-2046.quitaquota.workers.dev node --experimental-strip-types src/terminal/preview.mjs /
 ```
+
+In Git Bash on Windows, prefix with `MSYS_NO_PATHCONV=1` so `/` is not turned
+into a Windows path.
+
+## Opening screen
+
+The root screen is a museum ticket, aller-retour 2026 ⇄ 2046. Its large
+"2046" is printed sharp where the two years agree ("20") and fades into dust
+where only the future was ("46"): the memory of 2046 is visibly going. Amber
+is 2026, violet 2046, ash what is being forgotten. Colours are mid-tones so the
+ticket reads on dark and light terminals; running text and commands keep the
+terminal's own foreground and stay readable without colour. The numerals are
+hand-set in `NUMERALS`; the hall panel (`web/src/defis/terminal/ticket.ts`)
+draws the same ticket, and its test checks both stay in sync.
 
 The room and exhibit previews need Role A's shared catalog file. This preview
 does not test HTTP routing or shared KV state; run the jury commands against

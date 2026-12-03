@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import worker from '../src/index.ts'
 import { fakeAssets, fakeEnv } from './fakes.ts'
-import { renderHome } from '../src/terminal/render.ts'
+import { NUMERALS, renderHome } from '../src/terminal/render.ts'
 
 const catalog = {
   rooms: [{ id: 'climat', title: 'Climat', theme: 'Restaurer notre planète.', order: 1 }],
@@ -58,9 +58,46 @@ test('unknown exhibit gives terminal error, not HTML', async () => {
   expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8')
 })
 
+const PROD = 'https://musee-2046.quitaquota.workers.dev'
+const strip = (value: string) => value.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'), '')
+
 test('production URL and artwork fit the 80-column jury display', () => {
-  const ansi = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
-  const lines = renderHome('https://musee-2046.quitaquota.workers.dev').replace(ansi, '').split('\n')
-  for (const line of lines) expect(Array.from(line).length).toBeLessThanOrEqual(80)
-  for (const line of lines.slice(0, 15).filter(Boolean)) expect(Array.from(line).length).toBe(72)
+  const lines = strip(renderHome(PROD)).split('\n')
+  for (const line of lines) expect(Array.from(line).length).toBeLessThanOrEqual(79)
+  // The ticket is one closed shape: every row has the same width and edges.
+  const ticket = lines.slice(0, lines.findIndex((line) => line.startsWith('╰')) + 1)
+  expect(ticket.length).toBeGreaterThan(10)
+  for (const row of ticket) {
+    expect(Array.from(row).length).toBe(79)
+    expect(row).toMatch(/^[╭│╰].*[╮│╯]$/u)
+  }
+  // A static capture shows the whole welcome, commands included.
+  expect(lines.length).toBeLessThanOrEqual(32)
+})
+
+test('root keeps the jury requirements: name, three-line pitch, commands, no HTML', () => {
+  const raw = renderHome(PROD)
+  const body = strip(raw)
+  expect(body).toContain('MUSÉE 2046')
+  const pitch = body.split('\n\n')[1].split('\n')
+  expect(pitch).toHaveLength(3)
+  expect(pitch.join(' ')).toMatch(/2026.*2046/)
+  for (const path of ['/salles', '/salle/climat', '/expo/ID', '/api/rooms/climat/light']) {
+    expect(body).toContain(`${PROD}${path}`)
+  }
+  expect(body).toContain(`curl -X POST ${PROD}/api/rooms/climat/light`)
+  expect(body).not.toMatch(/<\/?[a-z!]/i)
+  // Every escape sequence is closed on its own line, so colour never bleeds.
+  for (const line of raw.split('\n')) {
+    const codes = line.match(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')) ?? []
+    if (codes.length) expect(codes.at(-1)).toBe(`${String.fromCharCode(27)}[0m`)
+  }
+})
+
+test('the ticket numerals keep a readable 20 and a fading 46', () => {
+  expect(NUMERALS).toHaveLength(6)
+  const left = NUMERALS.map((row) => Array.from(row).slice(0, 19).join('')).join('')
+  const right = NUMERALS.map((row) => Array.from(row).slice(22).join('')).join('')
+  expect(left).not.toMatch(/[░▒▓·]/u)
+  expect(right).toMatch(/░/u)
 })
