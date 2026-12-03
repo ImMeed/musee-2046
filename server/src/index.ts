@@ -1,3 +1,5 @@
+import { terminalResponse } from './terminal/handler.ts'
+
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 
 export default {
@@ -6,6 +8,8 @@ export default {
     if (request.method === 'GET' && url.pathname === '/api/health') {
       return json({ ok: true })
     }
+    const terminal = await terminalResponse(request, env)
+    if (terminal) return terminal
     return env.ASSETS.fetch(request)
   },
 } satisfies ExportedHandler<Env>
