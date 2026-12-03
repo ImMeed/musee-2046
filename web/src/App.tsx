@@ -1,11 +1,18 @@
-export default function App() {
+import { Route, Routes } from 'react-router'
+import Hall from './hall/Hall'
+import ExhibitPage from './museum/ExhibitPage'
+import RoomPage from './museum/RoomPage'
+import RoomsPage from './museum/RoomsPage'
+
+export function AppRoutes() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-4 p-8">
-      <h1 className="text-4xl font-semibold tracking-tight">Musée 2046</h1>
-      <p className="text-stone-300">
-        Le musée des réussites de l'Humanité, 2006–2046. Vos souvenirs du futur
-        commencent déjà à s'effacer.
-      </p>
-    </main>
+    <Routes>
+      <Route path="/" element={<Hall />} />
+      <Route path="/salles" element={<RoomsPage />} />
+      <Route path="/salle/:roomId" element={<RoomPage />} />
+      <Route path="/expo/:exhibitId" element={<ExhibitPage />} />
+    </Routes>
   )
 }
+
+export default AppRoutes
