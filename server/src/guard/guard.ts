@@ -143,6 +143,7 @@ export async function handleGuard(
     })
   } catch (err) {
     if (err instanceof LLMBusy) return json({ error: 'Le gardien reprend son souffle…' }, 503)
+    console.error('guard: LLM call failed', err)
     return json({ error: 'Le gardien a perdu le fil, réessaie dans un instant.' }, 502)
   }
 
