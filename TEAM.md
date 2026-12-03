@@ -48,17 +48,17 @@ Put names next to roles in the team chat. One person can hold two roles.
 | Front end | Vite, React, TypeScript, Tailwind CSS v4, React Router | Fast to start, one app for every défi |
 | 3D (rank 8 only) | three, @react-three/fiber, @react-three/drei, postprocessing | Outline / halftone looks are ready-made |
 | P2P | trystero (WebRTC, public signalling, no server of ours) | Meets "the back end doesn't relay exchanges" |
-| Back end | **Python 3.13 Worker on Cloudflare** (Pyodide), FastAPI via `workers.asgi`, tooling `uv` + `pywrangler` (`workers-py`) | One Worker serves the site (Workers Static Assets, `run_worker_first`), the curl text version and the AI calls |
+| Back end | **TypeScript Worker on Cloudflare**, plain `fetch` handler (no framework), tooling `wrangler` | One Worker serves the site (Workers Static Assets, `run_worker_first`), the curl text version and the AI calls. Switched from Python on 3 Dec: the spike showed Python on Workers can't do HTTPS through httpx, spikes over 10 ms CPU, fills the 3 MiB limit and its tooling breaks on Windows. TS: 0–2 ms CPU, 0.35 KiB upload |
 | Storage | Cloudflare **KV** (binding `MUSEUM_KV`) for DocAgent additions and lit rooms; `web/public/data/exhibits.json` is the read-only seed | Workers have no writable filesystem |
-| AI | Groq API (free tier), OpenAI-compatible endpoint `https://api.groq.com/openai/v1/chat/completions`, called with **`httpx.AsyncClient`** only from the Worker; model in `GROQ_MODEL` | Python Workers only allow async HTTP clients; plain httpx avoids depending on the Groq SDK running under Pyodide. Free tier is rate-limited per org and per model (429): check the Groq console, keep prompts short |
-| Tests / lint | Vitest + ESLint (web), pytest + ruff (server, run with normal CPython) | |
-| Hosting | Cloudflare Workers Free | No sleep, so curl's 10 s timeout is safe; stays online until **Fri 11 Dec**. **Risk: 10 ms CPU per request** on the free plan, with Python in WebAssembly. Keep handlers light; heavy text work in the browser |
+| AI | Groq API (free tier), OpenAI-compatible endpoint `https://api.groq.com/openai/v1/chat/completions`, called with plain `fetch` only from the Worker; model in `GROQ_MODEL` | No SDK needed. Free tier is rate-limited per org and per model (429): check the Groq console, keep prompts short |
+| Tests / lint | Vitest + oxlint + `tsc` in both `web/` and `server/` | Server tests call `worker.fetch(request, fakeEnv())` directly |
+| Hosting | Cloudflare Workers Free | No sleep, so curl's 10 s timeout is safe; stays online until **Fri 11 Dec**. **Risk: 10 ms CPU per request** on the free plan. Keep handlers light; heavy text work in the browser |
 
-**Python on Workers — rules for everyone touching `server/`:**
-- Only `async` handlers; only `httpx.AsyncClient` for outbound calls.
-- Only pure-Python packages or packages shipped with Pyodide. Ask Role A before adding one.
-- Never touch the filesystem at runtime; read/write through `Store`.
-- `app/` must import without the `workers` module, so pytest runs on normal Python. Only `src/worker.py` imports `workers`.
+**Worker rules — for everyone touching `server/`:**
+- Outbound HTTP only with `fetch`. Never block the request on heavy CPU work: 10 ms CPU per request on the free plan.
+- No npm package in `server/` without asking Role A (the Worker must stay small and fast).
+- No filesystem at runtime; read/write museum data through `Store`.
+- Types for the Worker env come from `npm run types` (`wrangler types`); rerun it after changing `wrangler.jsonc`.
 
 Ask Role A before adding any other library.
 
@@ -68,20 +68,18 @@ Ask Role A before adding any other library.
 musee-2046/
   web/public/data/exhibits.json ← THE museum content (rooms + exhibits). Single source.
                               Shipped as a static asset; the Worker reads it through ASSETS.
-  server/                   ← the Cloudflare Worker
-    wrangler.jsonc          ← Worker config: assets = ../web/dist, KV binding, secrets
-    pyproject.toml          ← uv project (deps + dev deps)
-    src/worker.py           ← Default = asgi.entrypoint(app). The ONLY file importing `workers`
-    src/app/main.py         ← FastAPI app: routes, curl detection, catch-all → ASSETS
-    src/app/models.py       ← Exhibit / Room models + validation
-    src/app/store.py        ← Store over KV (in-memory fake in tests)
-    src/app/llm.py          ← async complete(system, messages) → str  (only AI entry point)
-    src/app/terminal/       ← Role C: text version for curl
-    src/app/guard/          ← Role D: chatbot logic
-    src/app/docagent/       ← Role E: agents
-    tests/
+  server/                   ← the Cloudflare Worker (TypeScript)
+    wrangler.jsonc          ← Worker config: assets = ../web/dist, KV binding, vars
+    src/index.ts            ← fetch handler: routes, curl detection, fallback → ASSETS
+    src/models.ts           ← Exhibit / Room validation (types come from web/src/shared/types.ts)
+    src/store.ts            ← Store over KV (in-memory fake in tests)
+    src/llm.ts              ← complete(system, messages, opts) → string  (only AI entry point)
+    src/terminal/           ← Role C: text version for curl
+    src/guard/              ← Role D: chatbot logic
+    src/docagent/           ← Role E: agents
+    test/
   web/
-    src/shared/types.ts     ← mirror of models.py. Change only via Role A
+    src/shared/types.ts     ← THE type contract, imported by web and server. Change only via Role A
     src/shared/museum.tsx   ← useMuseum() hook: the ONLY way to read/write museum data
     src/shared/api.ts       ← fetch helpers for /api/*
     src/hall/               ← Role A: hall + hotspots
@@ -155,7 +153,7 @@ The hall opens your Panel in a shared side drawer. Your panel must work inside a
 | `POST /api/guard` | D | `{ messages: {role:"user"\|"assistant", content}[] }` → `{ reply, done, verdict? }` |
 | `POST /api/docagent/*` | E | E defines; must end by calling `POST /api/exhibits` |
 
-All AI calls go through `app/llm.py` → `async complete(system: str, messages: list[dict], *, api_key: str, model: str, max_tokens: int = 600) -> str`. It raises `LLMBusy` on a Groq 429; routes turn that into HTTP 503 with a friendly message. Secrets come from the Worker env (`GROQ_API_KEY`, `GROQ_MODEL`), set with `wrangler secret put`; locally in `server/.dev.vars`. Never commit `.dev.vars` or `.env`.
+All AI calls go through `src/llm.ts` → `complete(system: string, messages: ChatMessage[], opts: { apiKey: string; model: string; maxTokens?: number }): Promise<string>`. It throws `LLMBusy` on a Groq 429; routes turn that into HTTP 503 with a friendly message. Secrets come from the Worker env (`env.GROQ_API_KEY`, `env.GROQ_MODEL`), set with `npx wrangler secret put GROQ_API_KEY`; locally in `server/.dev.vars`. Never commit `.dev.vars` or `.env`.
 
 ## 6. What each role must deliver (from the défi rules)
 
@@ -189,10 +187,10 @@ All AI calls go through `app/llm.py` → `async complete(system: str, messages: 
 ## 7. How to work so integration is easy
 
 1. `git pull`, then branch `defi/<id>` (or `museum`, `hall`).
-2. Only touch **your folder** + **your one line** in `registry.ts`. Need a change in `shared/` or `models.py`? Ask Role A.
+2. Only touch **your folder** + **your one line** in `registry.ts`. Need a change in `web/src/shared/` or `server/src/models.ts`? Ask Role A.
 3. Start from the stub: your Panel must render on day one, even if it says "coming soon".
 4. Small commits, Conventional Commits (`feat:`, `fix:`), push often. Merge to `main` through a PR that Role A merges.
-5. Before every PR: `npm run lint && npm run test` in `web/`, `uv run ruff check && uv run pytest` in `server/`. Before merging anything that touches `server/`, also run `uv run pywrangler dev` and hit your route once: some packages pass pytest but fail under Pyodide.
+5. Before every PR: `npm run lint && npm run typecheck && npm run test` in `server/`, `npm run lint && npm run test && npm run build` in `web/`. Before merging anything that touches `server/`, also run `npm run build` in `web/` then `npm run dev` in `server/` and hit your route once.
 6. Write your défi's README section (what it does, how the jury tests it).
 
 ## 8. Checkpoints

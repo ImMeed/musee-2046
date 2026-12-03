@@ -17,23 +17,27 @@ Paste or point the new session at this file. Written 2026-12-03.
 ## Open decisions (ask the user first)
 1. Who holds the Groq key; which model(s).
 2. Team size and names per role (A–F in `TEAM.md`). User never gave team size.
-3. Who owns the Cloudflare account.
-4. Plan execution method (subagent-driven or native).
+3. ~~Cloudflare account~~ — decided: quitaquota (the saved wrangler login).
+4. ~~Execution method~~ — decided: inline in the session.
 
-## Hosting — DECIDED: Cloudflare Workers Free, back end stays Python
-The user chose this after seeing a Vercel comparison and the risks below. Don't reopen it unless the spike (plan Task 0) fails.
-- Python runs in Pyodide; FastAPI via `from workers import asgi; Default = asgi.entrypoint(app)`; tooling `uv run pywrangler dev|deploy`, Python ≥ 3.13.
-- Frontend served by Workers Static Assets (`assets.directory = ../web/dist`, binding `ASSETS`, `run_worker_first: true`); a FastAPI catch-all proxies to `env.ASSETS.fetch(...)`.
-- Storage: KV binding `MUSEUM_KV`. Seed data is `web/public/data/exhibits.json`, read by the Worker through `ASSETS`.
-- Groq: plain `httpx.AsyncClient` POST to `https://api.groq.com/openai/v1/chat/completions` (only async HTTP clients work on Python Workers; avoids depending on the Groq SDK under Pyodide).
-- **Risks:** 10 ms CPU per request on the free plan; packages must be pure Python or shipped with Pyodide. **Plan Task 0 is a 45-minute spike that measures both before any building.** If it fails, stop and ask the user (options: Workers Paid $5/month, or TypeScript).
+## Hosting — DECIDED: Cloudflare Workers Free, back end in TypeScript (switched from Python 3 Dec ~22:45)
+The Python spike failed (below); the user chose TypeScript on condition it fixes every issue. Verified on the deployed Worker.
+- One TS Worker (`server/`, plain `fetch` handler, no framework, no runtime deps). Frontend served by Workers Static Assets (`assets.directory = ../web/dist`, binding `ASSETS`, `run_worker_first: true`); unmatched paths go to `env.ASSETS.fetch(request)`.
+- Storage: KV binding `MUSEUM_KV` (id `ac55d138892f42c68c719035ecadf98f`). Seed data is `web/public/data/exhibits.json`, read through `ASSETS`. Shared types: `web/src/shared/types.ts`, imported by the server too.
+- Groq: plain `fetch` to `https://api.groq.com/openai/v1/chat/completions`.
+- Live: https://musee-2046.quitaquota.workers.dev (Cloudflare account quitaquota). Measured: upload 0.35 KiB gzip; CPU 0 ms `/api/health`, 0–2 ms asset pages, 0 of 50 requests over 10 ms. KV routes not measured yet (plan Task 8).
+- Tooling: `npm run dev|deploy|test|typecheck|lint|types` in `server/`; works on Windows.
 
-### Spike result
-_Not run yet._
+### Python spike result (2026-12-03 ~22:40) — NO-GO, led to the TypeScript switch
+Deployed `https://musee-2046-spike.quitaquota.workers.dev` (Worker `musee-2046-spike`, KV `SPIKE_KV` id `81da88b228984a7ab09bcd967a5e4e94`; both still exist, clean up later).
+- **httpx fails under Pyodide:** `NotImplementedError: SSL is not supported in Pyodide` (anyio TLS), ~1965 ms CPU per failed call. Works if `httpx.AsyncClient(transport=FetchTransport())` wraps `workers.fetch` (or call `workers.fetch` directly).
+- **Warm CPU (wrangler tail, 20 req/route):** `/ping` median 5 ms, max 16, 3/20 over 10 ms; `/kv` median 7, max 17, 4/20 over; Groq via fetch transport median 9, max 26. No request was killed in ~100 calls, so enforcement at 10 ms was not observed.
+- **Startup 2482 ms; bundle 2.7 MiB gzip** (fastapi+pydantic+httpx), against the Free plan's 3 MiB limit.
+- **Windows tooling broken:** `pywrangler dev/deploy` writes `home = D:\c\Users\...` into `.venv-workers\pyodide-venv\pyvenv.cfg` and fails, from Git Bash and PowerShell; it regenerates the venv on every run. Workaround: `uv pip install --python <pyodide python.exe> --target python_modules ...` then plain `npx wrangler dev|deploy`.
 
 ## Files
 - `TEAM.md` — team guide and spec: build order, stack, repo layout, contracts (`Exhibit`, `useMuseum()`, défi registry, API routes), per-role checklists, checkpoints (19:00 skeleton live, 22:00 rooms + hall, 03:00 défis, 05:00 freeze, 06:30 submit).
-- `docs/superpowers/plans/2026-12-03-musee-2046-foundation.md` — plan for ranks 0–2, adapted to Cloudflare + Python: Task 0 spike, then scaffold, data contract, KV store + API, curl detection + Groq client, `useMuseum` + registry, rooms, 2D hall, deploy + smoke test.
+- `docs/superpowers/plans/2026-12-03-musee-2046-foundation.md` — plan for ranks 0–2, written for Python; its server steps now apply to the TS Worker (same routes and contracts): Task 0 spike, then scaffold, data contract, KV store + API, curl detection + Groq client, `useMuseum` + registry, rooms, 2D hall, deploy + smoke test.
 - Nothing is coded, committed or deployed. No git repo yet (plan Task 1 runs `git init` in this folder; the user's home folder is itself a git repo — don't use that one).
 
 ## Assets found
