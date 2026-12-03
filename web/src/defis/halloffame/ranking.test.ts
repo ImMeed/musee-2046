@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { Vote } from '../../shared/types'
-import { dedupeVotes, makeDuplicate, pickReplaySource, rankExhibits } from './ranking'
+import { checkDuplicates, compareCodePoints, dedupeVotes, makeDuplicate, pickReplaySource, rankExhibits } from './ranking'
 
 const exhibits = [
   { id: 'b', title: 'Béta' },
@@ -31,6 +31,21 @@ describe('dedupeVotes', () => {
   test('keeps the first of equal timestamps', () => {
     const votes = [vote('v1', 'a', 'p1', 5), vote('v2', 'a', 'p1', 5)]
     expect(dedupeVotes(votes).kept.map((v) => v.voteId)).toEqual(['v1'])
+  })
+
+  test('breaks equal timestamps on voteId by code point, like the Data Detective engine', () => {
+    // Engine order: `at` ascending, then voteId by Unicode code point ('v10' < 'v2', 'Z' < 'a' < 'é').
+    const forward = [vote('v2', 'a', 'p1', 5), vote('v10', 'a', 'p1', 5)]
+    expect(dedupeVotes(forward).kept.map((v) => v.voteId)).toEqual(['v10'])
+    expect(dedupeVotes([...forward].reverse()).kept.map((v) => v.voteId)).toEqual(['v10'])
+    const accents = [vote('é', 'a', 'p1', 5), vote('z', 'a', 'p1', 5), vote('Z', 'a', 'p1', 5)]
+    expect(dedupeVotes(accents).kept.map((v) => v.voteId)).toEqual(['Z'])
+    expect(dedupeVotes(accents).duplicates.map((v) => v.voteId)).toEqual(['é', 'z'])
+  })
+
+  test('an earlier timestamp still wins over a smaller voteId', () => {
+    const votes = [vote('a', 'x', 'p1', 9), vote('b', 'x', 'p1', 3)]
+    expect(dedupeVotes(votes).kept.map((v) => v.voteId)).toEqual(['b'])
   })
 
   test('peer ids containing separators do not collide', () => {
@@ -81,5 +96,46 @@ describe('duplicate replay', () => {
     const copy = makeDuplicate(votes[2], '3-doublon-1')
     expect(copy).toEqual({ voteId: '3-doublon-1', exhibitId: 'a', peerId: 'p3', at: 3 })
     expect(dedupeVotes([...votes, copy]).duplicates).toEqual([copy])
+  })
+})
+
+describe('compareCodePoints', () => {
+  test('orders by Unicode code point, not by locale', () => {
+    expect(['é', 'z', 'Z', 'a', 'v2', 'v10'].sort(compareCodePoints)).toEqual(['Z', 'a', 'v10', 'v2', 'z', 'é'])
+    expect(compareCodePoints('abc', 'abc')).toBe(0)
+    expect(compareCodePoints('ab', 'abc')).toBe(-1)
+    expect(compareCodePoints('😀', 'z')).toBe(1)
+  })
+})
+
+describe('checkDuplicates', () => {
+  test('mirrors the rank_dedupe_votes figures: before with duplicates, after without', () => {
+    const votes = [
+      vote('v1', 'b', 'p1', 1),
+      vote('v2', 'b', 'p2', 2),
+      vote('v3', 'a', 'p3', 3),
+      vote('v3-doublon-1', 'a', 'p3', 3),
+      vote('ghost', 'zzz', 'p9', 4),
+    ]
+    const check = checkDuplicates(exhibits, votes)
+    expect(check.faulty).toEqual([{ recordId: 'v3-doublon-1', duplicateOf: 'v3' }])
+    expect(check.before.map((r) => [r.title, r.count, r.rank])).toEqual([
+      ['Alpha', 2, 1],
+      ['Béta', 2, 1],
+      ['Gamma', 0, 3],
+    ])
+    expect(check.after.map((r) => [r.title, r.count, r.rank])).toEqual([
+      ['Béta', 2, 1],
+      ['Alpha', 1, 2],
+      ['Gamma', 0, 3],
+    ])
+    expect(check.changed).toBe(true)
+    expect([check.initialValue, check.correctedValue, check.delta, check.deltaPercent]).toEqual([4, 3, -1, -25])
+  })
+
+  test('no duplicate: unchanged ranking, zero delta, null percent without votes', () => {
+    const clean = checkDuplicates(exhibits, [vote('v1', 'a', 'p1')])
+    expect([clean.changed, clean.delta, clean.deltaPercent, clean.faulty]).toEqual([false, 0, 0, []])
+    expect(checkDuplicates(exhibits, []).deltaPercent).toBeNull()
   })
 })
