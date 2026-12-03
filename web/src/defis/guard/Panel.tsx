@@ -8,9 +8,7 @@ const GREETING =
 const MAX_LENGTH = 1000
 const MAX_ANSWERS = 8
 
-const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300'
-const button = `rounded border border-stone-400 px-4 py-2 hover:bg-stone-700 disabled:opacity-50 ${focusRing}`
+const button = 'btn'
 
 const startMessages = (): GuardMessage[] => [{ role: 'assistant', content: GREETING }]
 
@@ -18,16 +16,19 @@ function VerdictCard({ verdict }: { verdict: Verdict }) {
   return (
     <section
       aria-labelledby="guard-verdict-title"
-      className="rounded border border-amber-300 bg-stone-800 p-4"
+      className="border border-amber bg-night p-4 shadow-[0_0_24px_rgb(255_179_71/0.25)]"
     >
-      <h3 id="guard-verdict-title" className="text-lg font-semibold">
+      <p aria-hidden="true" className="micro mb-2 text-amber">
+        Verdict
+      </p>
+      <h3 id="guard-verdict-title" className="headline text-3xl">
         Verdict du gardien : {verdict.label}
       </h3>
-      <p className="text-sm text-stone-300">Confiance : {verdict.confidence} %</p>
+      <p className="micro mt-2">Confiance : {verdict.confidence} %</p>
       {verdict.reasons.length > 0 && (
         <>
-          <h4 className="mt-3 font-medium">Mes raisons</h4>
-          <ul className="list-disc pl-5 text-stone-200">
+          <h4 className="micro mt-4 mb-2 text-bone">Mes raisons</h4>
+          <ul className="list-disc space-y-1 pl-5 text-bone-dim marker:text-amber">
             {verdict.reasons.map((reason) => (
               <li key={reason}>{reason}</li>
             ))}
@@ -35,8 +36,8 @@ function VerdictCard({ verdict }: { verdict: Verdict }) {
         </>
       )}
       {verdict.doubt && (
-        <p className="mt-3 text-stone-200">
-          <span className="font-medium">Mon doute : </span>
+        <p className="mt-4 text-bone-dim">
+          <span className="font-semibold text-bone">Mon doute : </span>
           {verdict.doubt}
         </p>
       )}
@@ -118,7 +119,7 @@ export default function Panel({ onClose }: { onClose: () => void }) {
   return (
     <section aria-labelledby="guard-title" className="flex h-full min-h-0 flex-col gap-3 p-4 sm:p-6">
       <header className="flex items-center justify-between gap-3">
-        <h2 id="guard-title" className="text-2xl font-semibold">
+        <h2 id="guard-title" className="headline text-5xl">
           Le gardien
         </h2>
         <button type="button" onClick={onClose} className={button}>
@@ -137,8 +138,8 @@ export default function Panel({ onClose }: { onClose: () => void }) {
             key={i}
             className={
               m.role === 'assistant'
-                ? 'max-w-[90%] self-start rounded bg-stone-800 px-3 py-2 text-stone-100'
-                : 'max-w-[90%] self-end rounded bg-amber-200 px-3 py-2 text-stone-900'
+                ? 'max-w-[90%] self-start border border-night-3 bg-night px-3 py-2 text-bone'
+                : 'max-w-[90%] self-end border border-amber bg-amber px-3 py-2 text-night'
             }
           >
             <span className="sr-only">{m.role === 'assistant' ? 'Le gardien : ' : 'Toi : '}</span>
@@ -146,7 +147,7 @@ export default function Panel({ onClose }: { onClose: () => void }) {
           </p>
         ))}
         {busy && (
-          <p role="status" className="self-start text-stone-300 italic">
+          <p role="status" className="micro self-start text-amber">
             Le gardien réfléchit…
           </p>
         )}
@@ -155,7 +156,7 @@ export default function Panel({ onClose }: { onClose: () => void }) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded border border-red-400 bg-stone-800 p-3 text-red-200">
+        <div role="alert" className="border border-dashed border-amber bg-night p-3 text-bone">
           <p>{error}</p>
           {lastIsUser && (
             <button
@@ -178,7 +179,7 @@ export default function Panel({ onClose }: { onClose: () => void }) {
         </div>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-2">
-          <label htmlFor="guard-input" className="text-sm text-stone-300">
+          <label htmlFor="guard-input" className="micro">
             Ta réponse ({Math.min(answers, MAX_ANSWERS)}/{MAX_ANSWERS} réponses données)
           </label>
           <textarea
@@ -195,12 +196,12 @@ export default function Panel({ onClose }: { onClose: () => void }) {
             maxLength={MAX_LENGTH}
             rows={2}
             disabled={busy}
-            className={`w-full resize-none rounded border border-stone-400 bg-stone-900 p-2 text-stone-100 disabled:opacity-60 ${focusRing}`}
+            className="field resize-none"
           />
           <button
             type="submit"
             disabled={busy || draft.trim() === ''}
-            className={`self-end ${button}`}
+            className={`btn-primary self-end ${button}`}
           >
             Envoyer
           </button>

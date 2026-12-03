@@ -13,11 +13,10 @@ interface ChatLine {
   text: string
 }
 
-const button =
-  'rounded border border-stone-400 px-4 py-2 hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300'
-const primary = `${button} border-amber-300 bg-amber-300 font-semibold text-stone-950 hover:bg-amber-200`
-const field =
-  'w-full rounded border border-stone-500 bg-stone-900 p-2 text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300'
+const button = 'btn'
+const primary = 'btn btn-primary'
+const field = 'field'
+const subheading = 'micro text-bone'
 
 const messageOf = (err: unknown) =>
   err instanceof DocAgentError ? err.message : "Une erreur est survenue. Réessayez dans un instant."
@@ -132,17 +131,17 @@ export default function Panel({ onClose }: { onClose: () => void }) {
   return (
     <section
       aria-label="Le bureau du conservateur"
-      className="flex h-full flex-col gap-5 overflow-y-auto p-4 text-stone-100 sm:p-6"
+      className="flex h-full flex-col gap-6 p-4 text-bone sm:p-6"
     >
       <header className="flex items-start justify-between gap-3">
-        <h2 className="text-2xl font-semibold">Le bureau du conservateur</h2>
+        <h2 className="headline text-5xl">Le bureau du conservateur</h2>
         <button type="button" onClick={onClose} className={button}>
           Fermer
         </button>
       </header>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="docagent-text" className="font-medium">
+        <label htmlFor="docagent-text" className={subheading}>
           Texte à transformer en fiche d&apos;exposition
         </label>
         <textarea
@@ -154,11 +153,11 @@ export default function Panel({ onClose }: { onClose: () => void }) {
           className={field}
           aria-describedby="docagent-count"
         />
-        <p id="docagent-count" className={`text-sm ${tooLong ? 'text-red-300' : 'text-stone-300'}`}>
+        <p id="docagent-count" className={`font-mono text-xs ${tooLong ? 'font-semibold text-amber' : 'text-bone-dim'}`}>
           {text.length} / {MAX_TEXT} caractères · Ctrl+Entrée pour analyser
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor="docagent-file" className="text-sm text-stone-300">
+          <label htmlFor="docagent-file" className="text-sm text-bone-dim">
             Ou importer un fichier .txt / .md
           </label>
           <input
@@ -167,9 +166,9 @@ export default function Panel({ onClose }: { onClose: () => void }) {
             type="file"
             accept=".txt,.md,text/plain,text/markdown"
             onChange={importFile}
-            className="max-w-full text-sm file:mr-3 file:rounded file:border file:border-stone-400 file:bg-transparent file:px-3 file:py-1 file:text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+            className="max-w-full text-sm text-bone-dim file:mr-3 file:cursor-pointer file:border file:border-memory file:bg-transparent file:px-3 file:py-1.5 file:font-mono file:text-xs file:tracking-[0.14em] file:text-bone file:uppercase hover:file:border-amber hover:file:text-amber"
           />
-          {fileName && <span className="text-sm text-stone-300">{fileName} chargé</span>}
+          {fileName && <span className="font-mono text-xs text-bone-dim">{fileName} chargé</span>}
         </div>
         <button
           type="button"
@@ -181,11 +180,11 @@ export default function Panel({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
-      <p role="status" aria-live="polite" className="text-amber-200">
+      <p role="status" aria-live="polite" className="micro text-amber">
         {busy ? 'Le conservateur réfléchit…' : ''}
       </p>
       {error && (
-        <p role="alert" className="rounded border border-red-400 bg-red-950 p-3 text-red-100">
+        <p role="alert" className="border border-dashed border-amber bg-night p-3 text-bone">
           {error}
         </p>
       )}
@@ -193,23 +192,23 @@ export default function Panel({ onClose }: { onClose: () => void }) {
       {draft && !created && (
         <>
           <section aria-labelledby="docagent-issues" className="flex flex-col gap-2">
-            <h3 id="docagent-issues" className="text-lg font-semibold">
+            <h3 id="docagent-issues" className={subheading}>
               Contrôle de cohérence
             </h3>
             {issues.length === 0 ? (
-              <p className="text-emerald-300">Aucun problème détecté.</p>
+              <p className="text-future">Aucun problème détecté.</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {issues.map((issue, i) => (
                   <li
                     key={i}
-                    className={`rounded border p-2 ${
-                      issue.level === 'error'
-                        ? 'border-red-400 bg-red-950 text-red-100'
-                        : 'border-amber-400 bg-amber-950 text-amber-100'
+                    className={`border bg-night p-3 text-bone ${
+                      issue.level === 'error' ? 'border-amber shadow-[0_0_24px_rgb(255_179_71/0.25)]' : 'border-dashed border-amber-deep'
                     }`}
                   >
-                    <strong>{issue.level === 'error' ? 'Erreur' : 'Alerte'} : </strong>
+                    <strong className={`micro mr-1 ${issue.level === 'error' ? 'text-amber' : 'text-bone'}`}>
+                      {issue.level === 'error' ? 'Erreur' : 'Alerte'} :{' '}
+                    </strong>
                     {issue.message}
                   </li>
                 ))}
@@ -218,24 +217,24 @@ export default function Panel({ onClose }: { onClose: () => void }) {
           </section>
 
           <section aria-labelledby="docagent-summary" className="flex flex-col gap-2">
-            <h3 id="docagent-summary" className="text-lg font-semibold">
+            <h3 id="docagent-summary" className={subheading}>
               Résumé
             </h3>
-            <p className="whitespace-pre-wrap rounded border border-stone-600 p-3 text-stone-200">{summary}</p>
+            <p className="whitespace-pre-wrap border border-night-3 bg-night p-3 text-bone-dim">{summary}</p>
           </section>
 
           <DiffView diffs={diffDrafts(previous, draft)} isNew={previous === null} />
 
           <section aria-labelledby="docagent-chat" className="flex flex-col gap-2">
-            <h3 id="docagent-chat" className="text-lg font-semibold">
+            <h3 id="docagent-chat" className={subheading}>
               Demander une correction
             </h3>
             <ol role="log" aria-live="polite" className="flex flex-col gap-2">
               {chat.map((line, i) => (
                 <li
                   key={i}
-                  className={`max-w-[90%] rounded p-2 ${
-                    line.from === 'user' ? 'self-end bg-stone-700' : 'self-start bg-stone-800'
+                  className={`max-w-[90%] border p-2 ${
+                    line.from === 'user' ? 'self-end border-amber text-bone' : 'self-start border-night-3 bg-night text-bone-dim'
                   }`}
                 >
                   <span className="sr-only">{line.from === 'user' ? 'Vous : ' : 'Conservateur : '}</span>
@@ -244,7 +243,7 @@ export default function Panel({ onClose }: { onClose: () => void }) {
               ))}
             </ol>
             <form onSubmit={(e) => void sendInstruction(e)} className="flex flex-col gap-2">
-              <label htmlFor="docagent-instruction" className="text-sm text-stone-300">
+              <label htmlFor="docagent-instruction" className="text-sm text-bone-dim">
                 Votre demande (ex. « raccourcis le titre », « passe en ton plus neutre »)
               </label>
               <textarea
@@ -261,7 +260,7 @@ export default function Panel({ onClose }: { onClose: () => void }) {
             </form>
           </section>
 
-          <div className="flex flex-wrap gap-3 border-t border-stone-700 pt-4">
+          <div className="flex flex-wrap gap-3 border-t border-night-3 pt-4">
             <button
               type="button"
               onClick={() => download(`${fileSlug(draft.title)}.md`, 'text/markdown', toMarkdown(draft))}
@@ -287,7 +286,7 @@ export default function Panel({ onClose }: { onClose: () => void }) {
             </button>
           </div>
           {hasErrors && (
-            <p id="docagent-blocked" className="text-sm text-red-300">
+            <p id="docagent-blocked" className="text-sm text-amber">
               Corrigez les erreurs ci-dessus (par exemple avec une demande) avant d&apos;accepter.
             </p>
           )}
@@ -295,11 +294,11 @@ export default function Panel({ onClose }: { onClose: () => void }) {
       )}
 
       {created && (
-        <div role="status" className="flex flex-col gap-3 rounded border border-emerald-400 bg-emerald-950 p-4">
-          <p className="text-emerald-100">La fiche « {created.title} » est maintenant dans le musée.</p>
+        <div role="status" className="flex flex-col gap-3 border border-future bg-night p-4">
+          <p className="text-bone">La fiche « {created.title} » est maintenant dans le musée.</p>
           <a
             href={`/expo/${created.id}`}
-            className="self-start text-amber-200 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+            className="text-link self-start font-mono text-sm break-all"
           >
             Voir l&apos;exposé : /expo/{created.id}
           </a>

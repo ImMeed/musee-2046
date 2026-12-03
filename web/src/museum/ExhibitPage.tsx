@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Link, useParams } from 'react-router'
 import { useMuseum } from '../shared/museum'
-import { Notice, Shell, focusRing } from './Shell'
+import { Loading, Notice, Shell, focusRing } from './Shell'
 
 export default function ExhibitPage() {
   const { exhibitId } = useParams()
@@ -16,7 +16,7 @@ export default function ExhibitPage() {
     return (
       <Shell>
         {rooms.length === 0 ? (
-          <p className="text-stone-200">Chargement du souvenir…</p>
+          <Loading>Chargement du souvenir…</Loading>
         ) : (
           <Notice title="Souvenir perdu">
             Ce souvenir du futur s'est effacé. Il n'a jamais existé, ou personne ne l'a encore retrouvé.
@@ -27,48 +27,59 @@ export default function ExhibitPage() {
   }
 
   const room = rooms.find((r) => r.id === exhibit.room)
+  const imagined = exhibit.kind !== 'real'
 
   return (
     <Shell>
       <article>
-        <Link
-          to={`/salle/${exhibit.room}`}
-          className={`text-sm underline underline-offset-4 hover:text-amber-300 ${focusRing}`}
-        >
+        <Link to={`/salle/${exhibit.room}`} className={`nav-link ${focusRing}`}>
           ← Retour à la salle{room ? ` ${room.title}` : ''}
         </Link>
-        <p className="mt-6 text-sm text-stone-300">
-          <span>{exhibit.year}</span> · {exhibit.kind === 'real' ? 'Réel' : 'Imaginé'}
+        <p className="micro mt-12 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className={imagined ? 'text-future' : 'text-bone'}>{exhibit.year}</span>
+          <span aria-hidden="true">·</span>
+          <span className={`tag ${imagined ? 'text-future' : 'text-bone-dim'}`}>{imagined ? 'Imaginé' : 'Réel'}</span>
+          {room && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>Salle {room.title}</span>
+            </>
+          )}
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">{exhibit.title}</h1>
-        <p className="mt-3 text-lg text-stone-200">{exhibit.summary}</p>
+        <h1 className="headline mt-6 text-5xl sm:text-7xl lg:text-8xl">{exhibit.title}</h1>
+        {imagined && <div aria-hidden="true" className="mt-8 h-0.5 w-24 bg-future" />}
+        <p className="mt-10 max-w-3xl text-2xl leading-snug text-bone sm:text-3xl">{exhibit.summary}</p>
         {exhibit.image && (
-          <img src={exhibit.image} alt={exhibit.title} className="mt-6 max-h-96 w-full rounded object-cover" />
+          <img
+            src={exhibit.image}
+            alt={exhibit.title}
+            className="mt-12 max-h-[32rem] w-full border border-night-3 object-cover"
+          />
         )}
-        <div className="mt-6 space-y-4 leading-relaxed text-stone-100">
+        <div className="mt-12 max-w-prose space-y-5 text-lg leading-relaxed text-bone-dim">
           {exhibit.body.split('\n\n').map((paragraph, i) => (
             <p key={i}>{paragraph}</p>
           ))}
         </div>
         {exhibit.sources.length > 0 && (
-          <section className="mt-8" aria-labelledby="sources-title">
-            <h2 id="sources-title" className="mb-2 text-lg font-semibold">
+          <section className="mt-16 max-w-prose border-t border-night-3 pt-6" aria-labelledby="sources-title">
+            <h2 id="sources-title" className="micro mb-4">
               Sources
             </h2>
-            <ul className="list-disc space-y-1 pl-5">
+            <ol className="list-decimal space-y-2 pl-8 font-mono text-sm marker:text-memory">
               {exhibit.sources.map((url) => (
                 <li key={url}>
                   <a
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`break-all text-amber-300 underline underline-offset-4 ${focusRing}`}
+                    className={`text-link break-all ${focusRing}`}
                   >
                     {url}
                   </a>
                 </li>
               ))}
-            </ul>
+            </ol>
           </section>
         )}
       </article>
