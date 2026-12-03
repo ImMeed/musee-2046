@@ -53,7 +53,7 @@ export default {
       request.method === 'GET' &&
       isTerminalClient(request.headers.get('user-agent'), request.headers.get('accept'))
     ) {
-      const page = await render(url.pathname, await getStore(env), url.origin)
+      const page = await render(url.pathname, await getStore(env), url.origin, env.ASSETS)
       if (page) {
         return new Response(page.body, {
           status: page.status,

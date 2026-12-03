@@ -21,6 +21,9 @@ export function Shell({ children }: { children: ReactNode }) {
             <Link to="/salles" className={`nav-link ${focusRing}`}>
               Toutes les salles
             </Link>
+            <Link to="/credits" className={`nav-link ${focusRing}`}>
+              Crédits
+            </Link>
           </div>
         </div>
       </nav>

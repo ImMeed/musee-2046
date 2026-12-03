@@ -4,7 +4,7 @@ import { Store } from '../src/store.ts'
 import { isTerminalClient, render } from '../src/terminal/render.ts'
 import type { Museum } from '../../web/src/shared/types.ts'
 import seed from '../../web/public/data/exhibits.json'
-import { DictKV, fakeEnv } from './fakes.ts'
+import { DictKV, fakeAssets, fakeEnv } from './fakes.ts'
 
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36'
 // eslint-disable-next-line no-control-regex
@@ -198,4 +198,90 @@ test('end to end: lighting a room over HTTP shows up in curl screens', async () 
   expect(res.status).toBe(200)
   expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8')
   expect(stripAnsi(await res.text())).toContain('allumée')
+})
+
+const CREDIT_ENTRIES = [
+  {
+    slot: 'sentinel',
+    file: 'sentinel.glb',
+    source: `https://example.org/models/sentinel/${'a'.repeat(120)}`,
+    licence: 'CC0-1.0',
+    author: 'Ada Quaternius',
+    scale: 1,
+  },
+  {
+    slot: 'prop:bench',
+    file: 'bench.glb',
+    source: 'https://example.org/bench',
+    licence: 'CC-BY-4.0',
+    author: 'Bob <Kenney>',
+    scale: 1,
+  },
+]
+
+const manifestAssets = (respond: () => Response): Fetcher => {
+  const base = fakeAssets()
+  return {
+    fetch: async (input: RequestInfo | URL) => {
+      const url = input instanceof Request ? input.url : String(input)
+      return new URL(url).pathname === '/models/manifest.json' ? respond() : base.fetch(input)
+    },
+  } as unknown as Fetcher
+}
+
+const creditsWith = (respond: () => Response) =>
+  render('/credits', newStore(), ORIGIN, manifestAssets(respond))
+
+test('/credits lists slot, author, licence and source for every entry', async () => {
+  const page = await creditsWith(() => Response.json(CREDIT_ENTRIES))
+  expect(page?.status).toBe(200)
+  const text = stripAnsi(page!.body)
+  expect(text).toContain('sentinel')
+  expect(text).toContain('prop:bench')
+  expect(text).toContain('Ada Quaternius')
+  expect(text).toContain('Bob ‹Kenney>')
+  expect(text).toContain('CC0-1.0')
+  expect(text).toContain('CC-BY-4.0')
+  expect(text).toContain('https://example.org/bench')
+  expect(text.replaceAll('\n', '').replaceAll(' ', '')).toContain(`https://example.org/models/sentinel/${'a'.repeat(120)}`)
+  expect(text).not.toContain('Aucun modèle externe')
+  expectPlainScreen(text)
+})
+
+test('/credits says there is no external model when the manifest is missing, empty or invalid', async () => {
+  const cases = [
+    () => new Response('missing', { status: 404 }),
+    () => new Response('<!doctype html>', { status: 200 }),
+    () => Response.json({ not: 'an array' }),
+    () => Response.json([]),
+    () => Response.json([{ slot: 'sentinel' }]),
+  ]
+  for (const respond of cases) {
+    const page = await creditsWith(respond)
+    expect(page?.status).toBe(200)
+    expect(stripAnsi(page!.body)).toContain('Aucun modèle externe')
+  }
+  const noAssets = await render('/credits', newStore(), ORIGIN)
+  expect(noAssets?.status).toBe(200)
+  expect(stripAnsi(noAssets!.body)).toContain('Aucun modèle externe')
+  const throwing = {
+    fetch: async () => {
+      throw new Error('boom')
+    },
+  } as unknown as Fetcher
+  expect(stripAnsi((await render('/credits', newStore(), ORIGIN, throwing))!.body)).toContain('Aucun modèle externe')
+})
+
+test('curl /credits over HTTP is text/plain and the root links to it', async () => {
+  const env = fakeEnv({ ASSETS: manifestAssets(() => Response.json(CREDIT_ENTRIES)) })
+  const res = await worker.fetch(
+    new Request(`${ORIGIN}/credits`, { headers: { 'user-agent': 'curl/8.5.0' } }),
+    env,
+  )
+  expect(res.status).toBe(200)
+  expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8')
+  const text = stripAnsi(await res.text())
+  expect(text).toContain('Ada Quaternius')
+  expectPlainScreen(text)
+  expect((await screen('/')).text).toContain(`curl -sL ${ORIGIN}/credits`)
 })

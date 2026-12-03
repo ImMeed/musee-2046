@@ -1,5 +1,6 @@
 import type { Exhibit, Museum, Room, RoomId } from '../../../web/src/shared/types.ts'
 import type { Store } from '../store.ts'
+import { loadCredits, type Credit } from './credits.ts'
 
 const TERMINAL_UA = /^(curl\/|wget\/|httpie\/)/i
 
@@ -116,6 +117,7 @@ function home(origin: string, museum: Museum, lit: ReadonlySet<RoomId>): string 
     `  curl -sL ${origin}/salle/${first} ${dim('les expos d\'une salle')}`,
     `  curl -sL ${origin}/expo/${sample} ${dim('une expo en détail')}`,
     `  curl -X POST ${origin}/api/rooms/${first}/light ${dim('rallumer')}`,
+    `  curl -sL ${origin}/credits ${dim('modèles 3D et auteurs')}`,
     dim('  salles : ' + roomsInOrder(museum).map((r) => r.id).join(' ')),
     '',
   ].join('\n')
@@ -189,6 +191,20 @@ function exhibitScreen(museum: Museum, e: Exhibit): string {
   ].join('\n')
 }
 
+function creditsScreen(credits: Credit[]): string {
+  const rows = credits.flatMap((c) => [
+    `${INDENT}${bold(clean(c.slot))}`,
+    ...indented(`${c.author} · ${c.licence}`, WIDTH - 4).map((l) => INDENT + l),
+    ...indented(c.source, WIDTH - 4, dim).map((l) => INDENT + l),
+    '',
+  ])
+  return [
+    ...titleBar('CRÉDITS'),
+    '',
+    ...(credits.length > 0 ? rows : [`${INDENT}Aucun modèle externe.`, '']),
+  ].join('\n')
+}
+
 function notFound(path: string, hint: string[] = []): string {
   const shown = path.length > 50 ? `${path.slice(0, 50)}…` : path
   return [
@@ -212,6 +228,7 @@ export async function render(
   rawPath: string,
   store: Store,
   origin: string,
+  assets?: Pick<Fetcher, 'fetch'>,
 ): Promise<{ status: number; body: string } | null> {
   if (rawPath.startsWith('/api/')) return null
   const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') || '/' : rawPath
@@ -224,6 +241,7 @@ export async function render(
 
   if (path === '/') return ok(home(origin, museum, lit))
   if (path === '/salles') return ok(roomsScreen(origin, museum, lit))
+  if (path === '/credits') return ok(creditsScreen(await loadCredits(assets)))
 
   const room = /^\/salle\/([^/]+)$/.exec(path)
   if (room) {

@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { mockApi } from '../test/fixtures'
 import { renderApp } from '../test/render'
 
@@ -73,4 +73,72 @@ test('previously seen exhibits are solid from the start', async () => {
   renderApp('/salle/espace')
   const card = await screen.findByRole('link', { name: /Titre tardif/ })
   expect(card.classList.contains('is-fading')).toBe(false)
+})
+
+const CREDIT_FIXTURE = [
+  {
+    slot: 'sentinel',
+    file: 'sentinel.glb',
+    source: 'https://example.org/sentinel',
+    licence: 'CC0-1.0',
+    author: 'Ada Quaternius',
+    scale: 1,
+  },
+  {
+    slot: 'prop:bench',
+    file: 'bench.glb',
+    source: 'https://example.org/bench',
+    licence: 'CC-BY-4.0',
+    author: 'Bob Kenney',
+    scale: 1,
+  },
+]
+
+function mockManifest(respond: () => Response | Promise<Response>) {
+  const api = mockApi()
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === '/models/manifest.json' ? respond() : api(input, init),
+    ),
+  )
+}
+
+test('credits page lists slot, author, licence and a source link for every model', async () => {
+  mockManifest(() => Response.json(CREDIT_FIXTURE))
+  renderApp('/credits')
+  expect(await screen.findByText('Ada Quaternius')).toBeTruthy()
+  expect(screen.getByText('Bob Kenney')).toBeTruthy()
+  expect(screen.getByText('CC0-1.0')).toBeTruthy()
+  expect(screen.getByText('CC-BY-4.0')).toBeTruthy()
+  expect(screen.getByText('sentinel')).toBeTruthy()
+  expect(screen.getByText('prop:bench')).toBeTruthy()
+  const link = screen.getByRole('link', { name: 'https://example.org/bench' })
+  expect(link.getAttribute('href')).toBe('https://example.org/bench')
+  expect(link.getAttribute('rel')).toContain('noopener')
+  expect(screen.queryByText(/aucun modèle externe/i)).toBeNull()
+})
+
+test('credits page says there is no external model when the manifest is missing or invalid', async () => {
+  for (const respond of [
+    () => new Response('missing', { status: 404 }),
+    () => new Response('<!doctype html>', { status: 200 }),
+    () => Response.json({ not: 'an array' }),
+    () => Response.json([{ slot: 'sentinel' }]),
+    () => Promise.reject(new Error('offline')),
+  ]) {
+    mockManifest(respond)
+    const { unmount } = renderApp('/credits')
+    expect(await screen.findByText(/aucun modèle externe/i)).toBeTruthy()
+    unmount()
+  }
+})
+
+test('the navigation links to the credits page', async () => {
+  mockManifest(() => Response.json([]))
+  renderApp('/salles')
+  const link = await screen.findByRole('link', { name: 'Crédits' })
+  expect(link.getAttribute('href')).toBe('/credits')
+  fireEvent.click(link)
+  expect(await screen.findByRole('heading', { name: 'Crédits' })).toBeTruthy()
 })
