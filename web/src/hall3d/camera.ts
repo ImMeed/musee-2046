@@ -1,4 +1,3 @@
-import type { DefiId } from '../defis/registry'
 import { ALL_TARGETS, HALL_CENTRE, positionOf } from './targets'
 import type { HallTarget, Vec3 } from './targets'
 
@@ -11,16 +10,6 @@ export interface Pose {
 
 export const GLIDE_MS = 800
 export const PARALLAX_MAX = (2 * Math.PI) / 180
-
-/** Where each object of the current scene stands (its group origin). */
-export const ANCHORS: Record<DefiId, Vec3> = {
-  musee: [0, 0, -5.7],
-  guard: [-4.3, 0, -2.4],
-  terminal: [4.2, 0, -1.4],
-  docagent: [-2.5, 0, 2.6],
-  halloffame: [3.7, 2.9, -5.88],
-  visitors: [-3.7, 2.9, -5.88],
-}
 
 /** How high above its floor position the camera looks at a target, and from how far. */
 function focusOf(t: HallTarget): { height: number; distance: number } {

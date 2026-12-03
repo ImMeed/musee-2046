@@ -3,6 +3,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DefiEntry, DefiId } from '../defis/registry'
 import HallScene from './HallScene'
 import { GLIDE_MS, WIDE } from './camera'
+import { ALL_TARGETS } from './targets'
+import type { HallTarget } from './targets'
+
+const SCENE_TARGETS = ALL_TARGETS.filter((t) => t.kind !== 'highlight')
+const NO_HIGHLIGHTS = {}
+const NOTHING_SEEN: ReadonlySet<string> = new Set()
+
+const defiTarget = (id: DefiId | null): HallTarget | null => (id && id !== 'musee' ? { kind: 'defi', id } : null)
+const defiOfKey = (key: string | null) => (key?.startsWith('defi:') ? (key.slice(5) as DefiId) : null)
 
 interface Hall3DProps {
   defis: DefiEntry[]
@@ -56,12 +65,17 @@ export default function Hall3D({ defis, focused, onOpen }: Hall3DProps) {
           camera={{ position: WIDE.position, fov: 42, near: 0.1, far: 40 }}
         >
           <HallScene
-            ids={defis.map((d) => d.id)}
-            active={lit}
-            focused={pending ?? focused}
+            targets={SCENE_TARGETS}
+            highlights={NO_HIGHLIGHTS}
+            seen={NOTHING_SEEN}
+            active={lit && `defi:${lit}`}
+            focused={defiTarget(pending ?? focused)}
             reduced={reduced}
-            onHover={setHovered}
-            onSelect={select}
+            quality="high"
+            onHover={(key) => setHovered(defiOfKey(key))}
+            onSelect={(t) => {
+              if (t.kind === 'defi') select(t.id)
+            }}
           />
         </Canvas>
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgb(10_15_28/0.8)_100%)]" />
