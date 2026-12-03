@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defis } from '../defis/registry'
 import {
-  ANCHORS,
   GLIDE_MS,
   PARALLAX_MAX,
   WIDE,
@@ -15,7 +13,11 @@ import {
   lerpPose,
   parallax,
   poseFor,
+  wideFor,
 } from './camera'
+import type { Pose, Vec3 } from './camera'
+import { ALL_TARGETS, HALL_CENTRE, positionOf, targetKey } from './targets'
+import type { HallTarget } from './targets'
 
 describe('easeGlide', () => {
   it('starts at 0, ends at 1 and is symmetric around the middle', () => {
@@ -54,41 +56,96 @@ describe('glideProgress', () => {
   })
 })
 
+const height = (t: HallTarget) => framePose(t).target[1] - positionOf(t)[1]
+
 describe('framePose', () => {
-  it('has an anchor and a framing for every défi', () => {
-    for (const defi of defis) {
-      expect(ANCHORS[defi.id]).toHaveLength(3)
-      const pose = framePose(defi.id)
+  it('frames every hall target on its own position, raised to its focus height', () => {
+    for (const t of ALL_TARGETS) {
+      const pose = framePose(t)
+      const at = positionOf(t)
       for (const n of [...pose.position, ...pose.target]) expect(Number.isFinite(n)).toBe(true)
+      expect(height(t)).toBeGreaterThanOrEqual(0)
+      expect(height(t)).toBeLessThan(4.5)
+      const reach = Math.hypot(pose.position[0] - at[0], pose.position[2] - at[2])
+      expect(Math.hypot(pose.target[0] - at[0], pose.target[2] - at[2])).toBeLessThanOrEqual(reach * 0.3)
     }
   })
 
-  it('moves the camera closer to the object than the wide view', () => {
-    for (const defi of defis) {
-      const anchor = ANCHORS[defi.id]
-      expect(distance(framePose(defi.id).position, anchor)).toBeLessThan(distance(WIDE.position, anchor))
+  it('aims at the sentinel head', () => {
+    expect(framePose({ kind: 'defi', id: 'guard' }).target[1]).toBeCloseTo(4.2)
+  })
+
+  it('moves the camera closer to the target than the wide view', () => {
+    for (const t of ALL_TARGETS) {
+      const at = positionOf(t)
+      expect(distance(framePose(t).position, at)).toBeLessThan(distance(WIDE.position, at))
     }
   })
 
-  it('stays inside the room', () => {
-    for (const defi of defis) {
-      const [x, y, z] = framePose(defi.id).position
-      expect(Math.abs(x)).toBeLessThan(7)
+  it('stands the camera inside the hall, nearer its centre than the target', () => {
+    for (const t of ALL_TARGETS) {
+      const [x, y, z] = framePose(t).position
       expect(y).toBeGreaterThan(0)
-      expect(y).toBeLessThan(5)
-      expect(Math.abs(z)).toBeLessThan(8)
+      expect(y).toBeLessThan(6)
+      expect(Math.hypot(x - HALL_CENTRE[0], z - HALL_CENTRE[2])).toBeLessThan(9)
     }
   })
 
   it('poseFor(null) is the wide view', () => {
+    const guard: HallTarget = { kind: 'defi', id: 'guard' }
     expect(poseFor(null)).toBe(WIDE)
-    expect(poseFor('guard')).toEqual(framePose('guard'))
+    expect(poseFor(guard)).toEqual(framePose(guard))
+  })
+
+  it('ignores the exhibit id: a highlight is framed by its room pedestal', () => {
+    expect(framePose({ kind: 'highlight', room: 'climat', exhibitId: 'a' })).toEqual(
+      framePose({ kind: 'highlight', room: 'climat', exhibitId: 'b' }),
+    )
+  })
+})
+
+/** Whether `point` projects inside the view of a camera at `pose` (aspect, vertical FOV in degrees). */
+function inFrustum(pose: Pose, fovDeg: number, aspect: number, point: Vec3) {
+  const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+  const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  const norm = (a: Vec3): Vec3 => {
+    const l = Math.hypot(...a)
+    return [a[0] / l, a[1] / l, a[2] / l]
+  }
+  const forward = norm(sub(pose.target, pose.position))
+  const right = norm(cross(forward, [0, 1, 0]))
+  const up = cross(right, forward)
+  const rel = sub(point, pose.position)
+  const depth = dot(rel, forward)
+  if (depth <= 0) return false
+  const tanV = Math.tan((fovDeg * Math.PI) / 360)
+  return Math.abs(dot(rel, right) / depth) <= tanV * aspect && Math.abs(dot(rel, up) / depth) <= tanV
+}
+
+describe('wideFor', () => {
+  it('pulls back on portrait screens', () => {
+    const far = (p: Pose) => distance(p.position, HALL_CENTRE)
+    expect(far(wideFor(0.5))).toBeGreaterThan(far(wideFor(16 / 9)))
+    expect(wideFor(16 / 9)).toEqual(WIDE)
+  })
+
+  it('keeps every target and its focus height in view', () => {
+    for (const aspect of [0.5, 0.75, 16 / 9]) {
+      const pose = wideFor(aspect)
+      for (const t of ALL_TARGETS) {
+        const at = positionOf(t)
+        const raised: Vec3 = [at[0], at[1] + height(t), at[2]]
+        expect(inFrustum(pose, fovFor(aspect), aspect, at), `${targetKey(t)} @ ${aspect}`).toBe(true)
+        expect(inFrustum(pose, fovFor(aspect), aspect, raised), `${targetKey(t)} raised @ ${aspect}`).toBe(true)
+      }
+    }
   })
 })
 
 describe('lerpPose', () => {
   it('interpolates position and target', () => {
-    const to = framePose('terminal')
+    const to = framePose({ kind: 'defi', id: 'terminal' })
     expect(lerpPose(WIDE, to, 0)).toEqual(WIDE)
     expect(lerpPose(WIDE, to, 1)).toEqual(to)
     const mid = lerpPose(WIDE, to, 0.5)

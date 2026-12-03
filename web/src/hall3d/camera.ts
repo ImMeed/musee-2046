@@ -1,6 +1,8 @@
 import type { DefiId } from '../defis/registry'
+import { ALL_TARGETS, HALL_CENTRE, positionOf } from './targets'
+import type { HallTarget, Vec3 } from './targets'
 
-export type Vec3 = [number, number, number]
+export type { Vec3 } from './targets'
 
 export interface Pose {
   position: Vec3
@@ -10,10 +12,7 @@ export interface Pose {
 export const GLIDE_MS = 800
 export const PARALLAX_MAX = (2 * Math.PI) / 180
 
-/** Low, wide "standing in the doorway" view with a slight 3/4 angle. */
-export const WIDE: Pose = { position: [1.8, 1.35, 7.4], target: [-0.4, 1.45, -2.5] }
-
-/** Where each object stands in the room (its group origin). */
+/** Where each object of the current scene stands (its group origin). */
 export const ANCHORS: Record<DefiId, Vec3> = {
   musee: [0, 0, -5.7],
   guard: [-4.3, 0, -2.4],
@@ -23,18 +22,17 @@ export const ANCHORS: Record<DefiId, Vec3> = {
   visitors: [-3.7, 2.9, -5.88],
 }
 
-/** The point the camera frames for each object, and how far it stands from it. */
-const FOCUS: Record<DefiId, { point: Vec3; distance: number }> = {
-  musee: { point: [0, 1.7, -5.7], distance: 5.2 },
-  guard: { point: [-4.3, 1.4, -2.4], distance: 3.6 },
-  terminal: { point: [4.2, 1.1, -1.4], distance: 2.6 },
-  docagent: { point: [-2.5, 1.0, 2.6], distance: 2.6 },
-  halloffame: { point: [3.7, 2.9, -5.88], distance: 3.8 },
-  visitors: { point: [-3.7, 2.9, -5.88], distance: 3.8 },
+/** How high above its floor position the camera looks at a target, and from how far. */
+function focusOf(t: HallTarget): { height: number; distance: number } {
+  if (t.kind === 'wing') return { height: 2, distance: 5 }
+  if (t.kind === 'highlight') return { height: 1.2, distance: 2.8 }
+  if (t.id === 'guard') return { height: 4.2, distance: 6.5 }
+  return { height: 1.4, distance: 3 }
 }
 
 /** Share of the framing distance the look target shifts right, so the object sits left of the drawer. */
 const DRAWER_SHIFT = 0.28
+const EYE_LIFT = 0.15
 
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 const scale = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s]
@@ -43,22 +41,84 @@ export function distance(a: Vec3, b: Vec3) {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 }
 
-export function framePose(id: DefiId): Pose {
-  const { point, distance: d } = FOCUS[id]
-  const dx = WIDE.position[0] - point[0]
-  const dz = WIDE.position[2] - point[2]
-  const len = Math.hypot(dx, dz) || 1
-  const back: Vec3 = [dx / len, 0, dz / len]
+/** The camera stands between the target and the hall centre; the centre (sentinel) is seen from the doorway. */
+export function framePose(t: HallTarget): Pose {
+  const { height, distance: d } = focusOf(t)
+  const at = positionOf(t)
+  const point: Vec3 = [at[0], at[1] + height, at[2]]
+  const dx = HALL_CENTRE[0] - at[0]
+  const dz = HALL_CENTRE[2] - at[2]
+  const len = Math.hypot(dx, dz)
+  const back: Vec3 = len > 1e-6 ? [dx / len, 0, dz / len] : [0, 0, 1]
   const right: Vec3 = [-back[2], 0, back[0]]
-  const position = add(add(point, scale(back, d)), [0, 0.15, 0])
+  const position = add(add(point, scale(back, d)), [0, EYE_LIFT, 0])
   return { position, target: add(point, scale(right, d * DRAWER_SHIFT)) }
 }
 
-export function poseFor(id: DefiId | null): Pose {
-  return id ? framePose(id) : WIDE
+const BASE_FOV = 42
+const MAX_FOV = 75
+const MIN_HFOV = (66 * Math.PI) / 180
+
+/** Vertical FOV that keeps the side objects in view on narrow (portrait) screens. */
+export function fovFor(aspect: number) {
+  if (!(aspect > 0)) return BASE_FOV
+  const vfov = (2 * Math.atan(Math.tan(MIN_HFOV / 2) / aspect) * 180) / Math.PI
+  return Math.min(Math.max(vfov, BASE_FOV), MAX_FOV)
 }
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const WIDE_EYE = 2.4
+const WIDE_LOOK: Vec3 = [0, 1.8, -7]
+const WIDE_MIN_BACK = 10
+const WIDE_MAX_BACK = 40
+const WIDE_STEP = 0.25
+const WIDE_MARGIN = 0.92
+
+const widePose = (back: number): Pose => ({
+  position: [HALL_CENTRE[0], WIDE_EYE, HALL_CENTRE[2] + back],
+  target: WIDE_LOOK,
+})
+
+const FIT_POINTS: Vec3[] = ALL_TARGETS.flatMap((t) => {
+  const at = positionOf(t)
+  return [at, [at[0], at[1] + focusOf(t).height, at[2]]]
+})
+
+function fits(pose: Pose, aspect: number, points: Vec3[]) {
+  const [px, py, pz] = pose.position
+  const f: Vec3 = [pose.target[0] - px, pose.target[1] - py, pose.target[2] - pz]
+  const fl = Math.hypot(...f)
+  const fwd = scale(f, 1 / fl)
+  const rl = Math.hypot(fwd[2], fwd[0])
+  const right: Vec3 = [-fwd[2] / rl, 0, fwd[0] / rl]
+  const up: Vec3 = [
+    right[1] * fwd[2] - right[2] * fwd[1],
+    right[2] * fwd[0] - right[0] * fwd[2],
+    right[0] * fwd[1] - right[1] * fwd[0],
+  ]
+  const tanV = Math.tan((fovFor(aspect) * Math.PI) / 360) * WIDE_MARGIN
+  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  return points.every((p) => {
+    const rel: Vec3 = [p[0] - px, p[1] - py, p[2] - pz]
+    const depth = dot(rel, fwd)
+    return depth > 0 && Math.abs(dot(rel, right)) <= tanV * aspect * depth && Math.abs(dot(rel, up)) <= tanV * depth
+  })
+}
+
+/** Doorway view of the whole hall, pulled back until every target fits the screen's aspect. */
+export function wideFor(aspect: number): Pose {
+  const a = aspect > 0 ? aspect : 16 / 9
+  let back = WIDE_MIN_BACK
+  while (back < WIDE_MAX_BACK && !fits(widePose(back), a, FIT_POINTS)) back += WIDE_STEP
+  return widePose(back)
+}
+
+export const WIDE: Pose = wideFor(16 / 9)
+
+export function poseFor(t: HallTarget | null): Pose {
+  return t ? framePose(t) : WIDE
+}
+
+const lerp = (a: number, b: number, t: number) => a * (1 - t) + b * t
 const lerp3 = (a: Vec3, b: Vec3, t: number): Vec3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 
 export function lerpPose(from: Pose, to: Pose, t: number): Pose {
@@ -102,15 +162,4 @@ export function damp(current: number, goal: number, lambda: number, dtSeconds: n
 export function parallax(pointer: { x: number; y: number }) {
   const clamp = (v: number) => Math.min(Math.max(v, -1), 1)
   return { yaw: -clamp(pointer.x) * PARALLAX_MAX, pitch: clamp(pointer.y) * PARALLAX_MAX * 0.5 }
-}
-
-const BASE_FOV = 42
-const MAX_FOV = 75
-const MIN_HFOV = (66 * Math.PI) / 180
-
-/** Vertical FOV that keeps the side objects in view on narrow (portrait) screens. */
-export function fovFor(aspect: number) {
-  if (!(aspect > 0)) return BASE_FOV
-  const vfov = (2 * Math.atan(Math.tan(MIN_HFOV / 2) / aspect) * 180) / Math.PI
-  return Math.min(Math.max(vfov, BASE_FOV), MAX_FOV)
 }

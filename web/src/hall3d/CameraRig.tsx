@@ -1,10 +1,11 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { PerspectiveCamera } from 'three'
 import type { Camera } from 'three'
-import type { DefiId } from '../defis/registry'
-import { damp, fovFor, glideProgress, lerpPose, parallax, poseFor } from './camera'
+import { damp, fovFor, framePose, glideProgress, lerpPose, parallax, wideFor } from './camera'
 import type { Pose } from './camera'
+import { targetKey } from './targets'
+import type { HallTarget } from './targets'
 
 function place(camera: Camera, pose: Pose, yaw: number, pitch: number) {
   camera.position.set(...pose.position)
@@ -20,16 +21,18 @@ function fit(camera: Camera, aspect: number) {
 }
 
 interface CameraRigProps {
-  focused: DefiId | null
+  focused: HallTarget | null
   reduced: boolean
 }
 
-/** Glides between the wide view and a framed object; first pose and reduced motion are instant cuts. */
+/** Glides between the wide view and a framed target; first pose and reduced motion are instant cuts. */
 export default function CameraRig({ focused, reduced }: CameraRigProps) {
   const camera = useThree((s) => s.camera)
   const invalidate = useThree((s) => s.invalidate)
   const aspect = useThree((s) => s.size.width / s.size.height)
-  const goal = useMemo(() => poseFor(focused), [focused])
+  const [framed, setFramed] = useState(focused)
+  if ((focused && targetKey(focused)) !== (framed && targetKey(framed))) setFramed(focused)
+  const goal = useMemo(() => (framed ? framePose(framed) : wideFor(aspect)), [framed, aspect])
   const current = useRef<Pose | null>(null)
   const glide = useRef<{ from: Pose; start: number } | null>(null)
   const look = useRef({ yaw: 0, pitch: 0 })

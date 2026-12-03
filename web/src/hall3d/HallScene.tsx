@@ -6,6 +6,7 @@ import { BackSide, CanvasTexture, DoubleSide, Light, Mesh, MeshStandardMaterial,
 import type { Group, InstancedMesh } from 'three'
 import type { DefiId } from '../defis/registry'
 import CameraRig from './CameraRig'
+import type { HallTarget } from './targets'
 import { ANCHORS, WIDE, damp } from './camera'
 import type { Vec3 } from './camera'
 
@@ -386,6 +387,10 @@ interface HallSceneProps {
 }
 
 export default function HallScene({ ids, active, focused, reduced, onHover, onSelect }: HallSceneProps) {
+  const target = useMemo<HallTarget | null>(
+    () => (focused && focused !== 'musee' ? { kind: 'defi', id: focused } : null),
+    [focused],
+  )
   return (
     <>
       <color attach="background" args={[NIGHT]} />
@@ -409,7 +414,7 @@ export default function HallScene({ ids, active, focused, reduced, onHover, onSe
           onSelect={onSelect}
         />
       ))}
-      <CameraRig focused={focused} reduced={reduced} />
+      <CameraRig focused={target} reduced={reduced} />
     </>
   )
 }
