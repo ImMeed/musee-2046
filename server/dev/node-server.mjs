@@ -163,7 +163,10 @@ const server = createServer(async (req, res) => {
       if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value)
     }
     const hasBody = req.method !== 'GET' && req.method !== 'HEAD'
-    const request = new Request(`http://${req.headers.host ?? `${HOST}:${PORT}`}${req.url}`, {
+    // Behind an HTTPS tunnel, print https:// commands like the deployed Worker.
+    const forwarded = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim()
+    const scheme = forwarded === 'https' ? 'https' : 'http'
+    const request = new Request(`${scheme}://${req.headers.host ?? `${HOST}:${PORT}`}${req.url}`, {
       method: req.method,
       headers,
       body: hasBody ? Buffer.concat(chunks) : undefined,
