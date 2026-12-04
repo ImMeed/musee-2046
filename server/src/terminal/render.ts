@@ -1,6 +1,7 @@
 import type { Exhibit, Museum, Room, RoomId } from '../../../web/src/shared/types.ts'
 import type { Store } from '../store.ts'
 import { loadCredits, type Credit } from './credits.ts'
+import { renderHome, type HomeContext } from './ticket.ts'
 
 const TERMINAL_UA = /^(curl\/|wget\/|httpie\/)/i
 
@@ -25,11 +26,20 @@ const clean = (s: string) => s.replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '').replaceA
 
 const pad = (text: string, width: number) => text + ' '.repeat(Math.max(0, width - [...text].length))
 
-function center(text: string, width: number): string {
-  const room = Math.max(0, width - [...text].length)
-  const left = Math.floor(room / 2)
-  return ' '.repeat(left) + text + ' '.repeat(room - left)
+// The jury reads at 80 columns. A URL must never be cut, so a command goes on
+// the label's line when it fits, on its own indented line otherwise, and flush
+// left as a last resort.
+const MAX_COLUMNS = 80
+const fits = (line: string) => [...line].length <= MAX_COLUMNS
+
+function command(label: string, cmd: string): string[] {
+  if (fits(`${INDENT}${label} ${cmd}`)) return [`${INDENT}${label} ${cmd}`]
+  return [`${INDENT}${label}`, fits(`${INDENT}${cmd}`) ? `${INDENT}${cmd}` : cmd]
 }
+
+/** The first exhibit whose detail command fits on one 80-column line. */
+const exampleExhibit = (origin: string, exhibits: Exhibit[]) =>
+  exhibits.find((e) => fits(`curl -sL ${origin}/expo/${e.id}`))
 
 function wrap(text: string, width: number): string[] {
   const lines: string[] = []
@@ -70,78 +80,52 @@ const roomsInOrder = (museum: Museum): Room[] =>
 const count = (museum: Museum, room: RoomId) =>
   museum.exhibits.filter((e) => e.room === room).length
 
-function map(rooms: Room[], lit: ReadonlySet<RoomId>): string[] {
-  const cell = 14
-  const perRow = 3
-  const bar = (l: string, m: string, r: string) =>
-    INDENT + l + Array.from({ length: perRow }, () => '─'.repeat(cell)).join(m) + r
-  const out = [bar('┌', '┬', '┐')]
-  for (let i = 0; i < rooms.length; i += perRow) {
-    const row: (Room | 'entry' | null)[] = rooms.slice(i, i + perRow)
-    if (row.length < perRow) row.push('entry')
-    while (row.length < perRow) row.push(null)
-    const names = row.map((r) => {
-      if (r === 'entry') return dim(center('ENTRÉE ▲', cell))
-      if (!r) return ' '.repeat(cell)
-      const name = center(clean(r.title).toUpperCase(), cell)
-      return lit.has(r.id) ? goldBold(name) : bold(name)
-    })
-    const states = row.map((r) => {
-      if (r === 'entry') return dim(center('vous êtes ici', cell))
-      if (!r) return ' '.repeat(cell)
-      return lit.has(r.id) ? goldBold(center('☀ allumée', cell)) : dim(center('○ éteinte', cell))
-    })
-    out.push(INDENT + '│' + names.join('│') + '│', INDENT + '│' + states.join('│') + '│')
-    if (i + perRow < rooms.length) out.push(bar('├', '┼', '┤'))
+function table(columns: { label: string; width: number }[], rows: string[][]): string[] {
+  const format = (values: string[], header = false): string[] => {
+    const cells = values.map((value, i) => wrap(value, columns[i]!.width))
+    const height = Math.max(...cells.map((cell) => cell.length))
+    return Array.from({ length: height }, (_, line) =>
+      INDENT + cells.map((cell, column) => {
+        const value = cell[line] ?? ''
+        const padded = pad(value, columns[column]!.width)
+        return header ? bold(padded) : padded
+      }).join('  ').trimEnd(),
+    )
   }
-  out.push(bar('└', '┴', '┘'))
-  return out
-}
-
-function home(origin: string, museum: Museum, lit: ReadonlySet<RoomId>): string {
-  const first = roomsInOrder(museum)[0]?.id ?? 'sante'
-  const sample = museum.exhibits[0]?.id ?? 'vaccins-arnm'
+  const rule = INDENT + dim('─'.repeat(columns.reduce((sum, column) => sum + column.width, 0) + (columns.length - 1) * 2))
   return [
-    '',
-    gold(bold('  MUSÉE 2046')),
-    dim('  ' + '─'.repeat(40)),
-    '',
-    '  Vous avez écrit à une IA obscure : elle a répondu "2046".',
-    '  Ce musée garde vingt ans de progrès, de 2006 à 2046.',
-    "  Les souvenirs du futur s'effacent : rallumez les salles.",
-    '',
-    ...map(roomsInOrder(museum), lit),
-    '',
-    bold('  Commandes'),
-    `  curl -sL ${origin}/salles ${dim('les salles et leur état')}`,
-    `  curl -sL ${origin}/salle/${first} ${dim('les expos d\'une salle')}`,
-    `  curl -sL ${origin}/expo/${sample} ${dim('une expo en détail')}`,
-    `  curl -X POST ${origin}/api/rooms/${first}/light ${dim('rallumer')}`,
-    `  curl -sL ${origin}/credits ${dim('modèles 3D et auteurs')}`,
-    dim('  salles : ' + roomsInOrder(museum).map((r) => r.id).join(' ')),
-    '',
-  ].join('\n')
+    ...format(columns.map((column) => column.label), true),
+    rule,
+    ...rows.flatMap((row) => format(row)),
+  ]
 }
 
 function roomsScreen(origin: string, museum: Museum, lit: ReadonlySet<RoomId>): string {
   const ordered = roomsInOrder(museum)
   const first = ordered[0]?.id ?? 'sante'
-  const rows = ordered.flatMap((room) => {
+  const columns = [
+    { label: 'ID', width: 12 },
+    { label: 'SALLE', width: 22 },
+    { label: 'EXPOS', width: 8 },
+    { label: 'ÉTAT', width: 12 },
+  ]
+  const rows = ordered.map((room) => {
     const n = count(museum, room.id)
-    const state = lit.has(room.id) ? goldBold('☀ allumée') : dim('○ éteinte')
-    const label = pad(`${n} expo${n > 1 ? 's' : ''}`, 8)
-    return [
-      `${INDENT}${bold(pad(room.id, 10))} ${pad(clean(room.title), 10)} ${label} ${state}`,
-      ...indented(room.theme, WIDTH - 4, dim).map((l) => `  ${l}`),
-    ]
+    const state = lit.has(room.id) ? 'allumée' : 'éteinte'
+    return [room.id, clean(room.title), `${n} expo${n > 1 ? 's' : ''}`, state]
   })
   return [
     ...titleBar('LES SALLES'),
     '',
-    ...rows,
+    ...table(columns, rows),
     '',
-    `${INDENT}Entrer : curl -sL ${origin}/salle/${first}`,
-    `${INDENT}Rallumer : curl -X POST ${origin}/api/rooms/${first}/light`,
+    ...ordered.flatMap((room) => [
+      `${INDENT}${gold(room.id)}`,
+      ...indented(room.theme, WIDTH - INDENT.length, dim),
+      '',
+    ]),
+    ...command('Entrer :', `curl -sL ${origin}/salle/${first}`),
+    ...command('Rallumer :', `curl -X POST ${origin}/api/rooms/${first}/light`),
     '',
   ].join('\n')
 }
@@ -160,21 +144,23 @@ function roomScreen(origin: string, museum: Museum, room: Room, isLit: boolean):
     ]
   })
   const state = isLit
-    ? goldBold('☀ allumée')
-    : `${dim('○ éteinte')}  ${dim(`curl -X POST ${origin}/api/rooms/${room.id}/light`)}`
+    ? [`${INDENT}${goldBold('☀ allumée')}`]
+    : [`${INDENT}${dim('○ éteinte')}`, ...command('Rallumer :', `curl -X POST ${origin}/api/rooms/${room.id}/light`)]
+  const example = exampleExhibit(origin, exhibits)
   return [
     ...titleBar(`SALLE ${room.title.toUpperCase()}`),
     ...indented(room.theme, WIDTH - 2, dim),
-    `${INDENT}${state}`,
+    ...state,
     '',
     ...(rows.length > 0 ? rows : [`${INDENT}Cette salle est vide pour le moment.`]),
     '',
-    ...(exhibits[0] ? [`${INDENT}Détail : curl -sL ${origin}/expo/${exhibits[0].id}`] : []),
+    ...(example ? command('Détail :', `curl -sL ${origin}/expo/${example.id}`) : []),
+    ...command('Salles :', `curl -sL ${origin}/salles`),
     '',
   ].join('\n')
 }
 
-function exhibitScreen(museum: Museum, e: Exhibit): string {
+function exhibitScreen(origin: string, museum: Museum, e: Exhibit): string {
   const room = museum.rooms.find((r) => r.id === e.room)
   const paragraphs = e.body.split(/\n\s*\n/).flatMap((p) => [...indented(p), ''])
   return [
@@ -188,10 +174,13 @@ function exhibitScreen(museum: Museum, e: Exhibit): string {
       ? [`${INDENT}${bold('Sources')}`, ...e.sources.flatMap((s) => indented(s, WIDTH - 2, dim))]
       : []),
     '',
+    ...(room ? command('Salle :', `curl -sL ${origin}/salle/${room.id}`) : []),
+    ...command('Toutes les salles :', `curl -sL ${origin}/salles`),
+    '',
   ].join('\n')
 }
 
-function creditsScreen(credits: Credit[]): string {
+function creditsScreen(origin: string, credits: Credit[]): string {
   const rows = credits.flatMap((c) => [
     `${INDENT}${bold(clean(c.slot))}`,
     ...indented(`${c.author} · ${c.licence}`, WIDTH - 4).map((l) => INDENT + l),
@@ -202,7 +191,35 @@ function creditsScreen(credits: Credit[]): string {
     ...titleBar('CRÉDITS'),
     '',
     ...(credits.length > 0 ? rows : [`${INDENT}Aucun modèle externe.`, '']),
+    ...command('Accueil :', `curl -sL ${origin}/`),
   ].join('\n')
+}
+
+function tourScreen(origin: string): string {
+  return [
+    ...titleBar('LA VISITE 3D'),
+    '',
+    `${INDENT}La visite guidée en 3D se parcourt dans un navigateur :`,
+    `${INDENT}${origin}/visite`,
+    '',
+    ...command('Dans le terminal, la visite commence ici :', `curl -sL ${origin}/salles`),
+    '',
+  ].join('\n')
+}
+
+/** Lit rooms and a copyable example for the root ticket. */
+function homeContext(origin: string, museum: Museum, lit: ReadonlySet<RoomId>): HomeContext {
+  const rooms = roomsInOrder(museum)
+  const room = rooms.find((r) => r.id === 'climat') ?? rooms[0]
+  const inRoom = museum.exhibits
+    .filter((e) => e.room === room?.id)
+    .sort((a, b) => a.year - b.year || a.title.localeCompare(b.title))
+  const exhibit = exampleExhibit(origin, inRoom) ?? exampleExhibit(origin, museum.exhibits)
+  return {
+    rooms: rooms.map((r) => ({ id: r.id, title: clean(r.title), lit: lit.has(r.id) })),
+    room: room?.id ?? 'climat',
+    exhibit: exhibit?.id ?? 'ID',
+  }
 }
 
 function notFound(path: string, hint: string[] = []): string {
@@ -239,9 +256,10 @@ export async function render(
   const [museum, litRooms] = await Promise.all([store.museum(), store.litRooms()])
   const lit = new Set(litRooms)
 
-  if (path === '/') return ok(home(origin, museum, lit))
+  if (path === '/') return ok(renderHome(origin, homeContext(origin, museum, lit)))
   if (path === '/salles') return ok(roomsScreen(origin, museum, lit))
-  if (path === '/credits') return ok(creditsScreen(await loadCredits(assets)))
+  if (path === '/credits') return ok(creditsScreen(origin, await loadCredits(assets)))
+  if (path === '/visite') return ok(tourScreen(origin))
 
   const room = /^\/salle\/([^/]+)$/.exec(path)
   if (room) {
@@ -255,7 +273,7 @@ export async function render(
   if (expo) {
     const id = decode(expo[1]!)
     const found = museum.exhibits.find((e) => e.id === id)
-    if (found) return ok(exhibitScreen(museum, found))
+    if (found) return ok(exhibitScreen(origin, museum, found))
     return missing("Cette expo n'existe pas.", back)
   }
 
