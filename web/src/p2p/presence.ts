@@ -89,13 +89,18 @@ function createCore(appId: string, options: PresenceOptions): Core {
   const now = options.now ?? (() => Date.now());
   const relayUrls = validateRelayUrls(options.relayUrls) ?? DEFAULT_RELAY_URLS;
   const sessions = new Map<string, PresenceSession>();
-  const present = new Set<string>();
+  const rtcPeers = new Set<string>();
+  const localPeers = new Set<string>();
   const windows = new Map<string, WindowEntry[]>();
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const listeners = new Set<(view: PresenceView) => void>();
   let transport: PresenceTransport | undefined;
+  let channel: BroadcastChannel | undefined;
+  let sendLocalLeave: (() => void) | undefined;
   let failed = false;
   let closed = false;
+
+  const isPresent = (peerId: string): boolean => rtcPeers.has(peerId) || localPeers.has(peerId);
 
   const view = (): PresenceView => {
     const list = [...sessions.values()].sort(
@@ -121,19 +126,19 @@ function createCore(appId: string, options: PresenceOptions): Core {
     }
   };
 
-  const accept = async (data: unknown, peerId: string): Promise<void> => {
+  const accept = async (data: unknown, peerId: string): Promise<boolean> => {
     const admission = admitEvent(windows.get(peerId) ?? [], now(), 1, ANNOUNCE_LIMITS);
-    if (!admission.admitted) return;
+    if (!admission.admitted) return false;
     windows.set(peerId, [...admission.entries]);
     const announcement = parsePresenceAnnouncement(data, now());
-    if (!announcement) return;
+    if (!announcement) return false;
     const { publicKey, joinedAt, planetName, signature } = announcement;
     // Verified against the sender's transport id: a replayed announcement fails.
     const signed = canonicalPresenceBytes({ appId, sessionId: peerId, publicKey, joinedAt, planetName });
-    if (!(await verifyBytes(publicKey, signature, signed))) return;
+    if (!(await verifyBytes(publicKey, signature, signed))) return false;
     const participantHash = await hashParticipant(publicKey);
-    if (closed || !present.has(peerId)) return;
-    if (!sessions.has(peerId) && sessions.size >= MAX_SESSIONS) return;
+    if (closed || !isPresent(peerId)) return false;
+    if (!sessions.has(peerId) && sessions.size >= MAX_SESSIONS) return false;
     sessions.set(peerId, {
       sessionId: peerId,
       participantHash,
@@ -142,6 +147,7 @@ function createCore(appId: string, options: PresenceOptions): Core {
       self: false,
     });
     publish();
+    return true;
   };
 
   const start = async (): Promise<void> => {
@@ -151,56 +157,129 @@ function createCore(appId: string, options: PresenceOptions): Core {
     const named = planetName === undefined ? {} : { planetName };
     const joinedAt = now();
     const participantHash = await hashParticipant(publicKey);
+
+    let ownSessionId: string;
+    let joinRoomFn: ((config: Record<string, unknown>, roomId: string) => unknown) | undefined;
     try {
-      const { joinRoom, selfId } = await import('trystero');
-      // Sign before joining so that listeners register right after joinRoom.
-      const signature = await signBytes(
-        options.identity,
-        canonicalPresenceBytes({ appId, sessionId: selfId, publicKey, joinedAt, planetName }),
-      );
-      if (closed) return;
-      sessions.set(selfId, { sessionId: selfId, participantHash, joinedAt, ...named, self: true });
-      transport = joinRoom(
-        {
-          appId,
-          relayUrls,
-          ...(options.rtcConfig ? { rtcConfig: options.rtcConfig } : {}),
-        },
-        PRESENCE_ROOM,
-      ) as unknown as PresenceTransport;
-      const [send, receive] = transport.makeAction(PRESENCE_ACTION);
-      const announce = (peerId: string, attempt: number): void => {
-        if (closed || !present.has(peerId)) return;
-        void send({ publicKey, joinedAt, ...named, signature }, peerId).catch(() => {
-          if (closed || attempt >= ANNOUNCE_ATTEMPTS) return;
-          const timer = setTimeout(() => {
-            timers.delete(timer);
-            announce(peerId, attempt + 1);
-          }, ANNOUNCE_RETRY_MS);
-          timers.add(timer);
-        });
-      };
-      transport.onPeerJoin((peerId) => {
-        present.add(peerId);
-        announce(peerId, 1);
-      });
-      transport.onPeerLeave((peerId) => {
-        present.delete(peerId);
-        windows.delete(peerId);
-        if (sessions.delete(peerId)) publish();
-      });
-      receive((data, peerId) => void accept(data, peerId));
+      const trystero = await import('trystero');
+      ownSessionId = trystero.selfId;
+      joinRoomFn = trystero.joinRoom as unknown as (config: Record<string, unknown>, roomId: string) => unknown;
     } catch {
       failed = true;
-      // Without a transport this tab still counts itself.
-      sessions.set('local', { sessionId: 'local', participantHash, joinedAt, ...named, self: true });
+      ownSessionId =
+        typeof globalThis.crypto?.randomUUID === 'function'
+          ? `local-${globalThis.crypto.randomUUID()}`
+          : `local-${Math.random().toString(36).slice(2)}`;
     }
+
+    // Sign before joining so that listeners register right after transport opens.
+    const signature = await signBytes(
+      options.identity,
+      canonicalPresenceBytes({ appId, sessionId: ownSessionId, publicKey, joinedAt, planetName }),
+    );
+    if (closed) return;
+
+    const ownPayload = { publicKey, joinedAt, ...named, signature };
+    sessions.set(ownSessionId, { sessionId: ownSessionId, participantHash, joinedAt, ...named, self: true });
+
+    if (typeof BroadcastChannel === 'function') {
+      try {
+        const bc = new BroadcastChannel(`${appId}:${PRESENCE_ROOM}`);
+        channel = bc;
+        let leaveSent = false;
+        const sendLocal = (kind: 'hello' | 'announce' | 'leave'): void => {
+          if (kind === 'leave') {
+            if (leaveSent) return;
+            leaveSent = true;
+          }
+          try {
+            bc.postMessage(
+              kind === 'leave'
+                ? { kind, sessionId: ownSessionId }
+                : { kind, sessionId: ownSessionId, payload: ownPayload },
+            );
+          } catch {
+            // Channel already closed or detached.
+          }
+        };
+        sendLocalLeave = () => sendLocal('leave');
+        bc.onmessage = (event: MessageEvent<unknown>) => {
+          if (closed) return;
+          const msg = event.data as { kind?: unknown; sessionId?: unknown; payload?: unknown } | null;
+          if (!msg || typeof msg !== 'object' || typeof msg.sessionId !== 'string') return;
+          const peerId = msg.sessionId;
+          if (!peerId || peerId === ownSessionId) return;
+          if (msg.kind === 'hello' || msg.kind === 'announce') {
+            localPeers.add(peerId);
+            if (msg.kind === 'hello') sendLocal('announce');
+            void accept(msg.payload, peerId).then((accepted) => {
+              if (!accepted && !sessions.has(peerId)) localPeers.delete(peerId);
+            });
+          } else if (msg.kind === 'leave') {
+            localPeers.delete(peerId);
+            rtcPeers.delete(peerId);
+            windows.delete(peerId);
+            if (sessions.delete(peerId)) publish();
+          }
+        };
+        sendLocal('hello');
+      } catch {
+        // BroadcastChannel blocked or unavailable: continue with Trystero/local-only.
+      }
+    }
+
+    if (joinRoomFn) {
+      try {
+        transport = joinRoomFn(
+          {
+            appId,
+            relayUrls,
+            ...(options.rtcConfig ? { rtcConfig: options.rtcConfig } : {}),
+          },
+          PRESENCE_ROOM,
+        ) as unknown as PresenceTransport;
+        const [send, receive] = transport.makeAction(PRESENCE_ACTION);
+        const announce = (peerId: string, attempt: number): void => {
+          if (closed || !rtcPeers.has(peerId)) return;
+          void send(ownPayload, peerId).catch(() => {
+            if (closed || attempt >= ANNOUNCE_ATTEMPTS) return;
+            const timer = setTimeout(() => {
+              timers.delete(timer);
+              announce(peerId, attempt + 1);
+            }, ANNOUNCE_RETRY_MS);
+            timers.add(timer);
+          });
+        };
+        transport.onPeerJoin((peerId) => {
+          rtcPeers.add(peerId);
+          announce(peerId, 1);
+        });
+        transport.onPeerLeave((peerId) => {
+          rtcPeers.delete(peerId);
+          if (!localPeers.has(peerId)) {
+            windows.delete(peerId);
+            if (sessions.delete(peerId)) publish();
+          }
+        });
+        receive((data, peerId) => void accept(data, peerId));
+      } catch {
+        failed = true;
+      }
+    }
+
     publish();
+  };
+
+  const onPageHide = (): void => {
+    if (closed) return;
+    sendLocalLeave?.();
+    void transport?.leave().catch(() => undefined);
   };
 
   if (typeof window !== 'undefined') {
     window.addEventListener('online', publish);
     window.addEventListener('offline', publish);
+    window.addEventListener('pagehide', onPageHide);
   }
   const started = start();
 
@@ -215,9 +294,19 @@ function createCore(appId: string, options: PresenceOptions): Core {
       if (typeof window !== 'undefined') {
         window.removeEventListener('online', publish);
         window.removeEventListener('offline', publish);
+        window.removeEventListener('pagehide', onPageHide);
       }
       await started.catch(() => undefined);
+      sendLocalLeave?.();
+      try {
+        channel?.close();
+      } catch {
+        // Already closed.
+      }
+      channel = undefined;
       await transport?.leave();
+      rtcPeers.clear();
+      localPeers.clear();
       sessions.clear();
     },
   };

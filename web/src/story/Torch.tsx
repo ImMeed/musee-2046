@@ -57,7 +57,7 @@ export default function Torch() {
         type="button"
         aria-pressed={lightsOn}
         onClick={toggle}
-        className="glass fixed top-4 left-4 z-10 rounded-md px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-bone transition-colors duration-200 hover:border-amber hover:text-amber focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+        className="glass lit fixed top-6 right-6 z-10 rounded-md px-3 py-1.5 font-mono text-xs tracking-[0.2em] text-bone uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
       >
         {lightsOn ? 'Éteindre la lumière' : 'Allumer la lumière'}
       </button>

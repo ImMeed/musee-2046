@@ -33,6 +33,17 @@ body {
 }
 
 @layer base {
+  html,
+  body {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-amber);
     outline-offset: 2px;

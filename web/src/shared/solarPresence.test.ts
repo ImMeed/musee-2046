@@ -206,7 +206,8 @@ describe('notifications', () => {
     expect(names).toEqual(['Planète 2', 'Planète 3', 'Planète 4', 'Planète 5'])
   })
 
-  it('disparaissent seules après 6,5 s', () => {
+  it('disparaissent seules après 3 s', () => {
+    expect(SOLAR_NOTIFICATION_MS).toBe(3000)
     syncLivePlanetSessions([me], 'searching')
     vi.advanceTimersByTime(SOLAR_NOTIFICATION_MS - 1)
     expect(getSolarState().notifications).toHaveLength(1)

@@ -33,10 +33,11 @@ défis du musée.
 
 ### Sujet national — le hall 3D du système solaire
 
-Un hall en pyramide (React Three Fiber, Three.js) sous un ciel où tournent le
-soleil et les huit planètes. Les **visiteurs connectés** y apparaissent comme
-de nouvelles planètes (Europa, Titan, Kepler-442b…), annoncées par des cartes
-« verre dépoli » (`.glass`) à leur arrivée et à leur départ. Parcours guidé sur
+Un hall en pyramide (React Three Fiber, Three.js) sous un ciel qui ne contient
+au départ que le Soleil. Chaque **visiteur connecté** y fait apparaître sa
+propre planète (Europa, Titan, Kepler-442b…, la vôtre mise en valeur par un
+anneau et le badge `★ VOUS`), annoncée par une carte « verre dépoli »
+(`.glass`) à l'arrivée, puis retirée dès son départ. Parcours guidé sur
 `/visite`, salles sur `/salles`, crédits des modèles sur `/credits`.
 
 Code : `web/src/hall3d/` (scène, `scene/SolarSystem.tsx`), `web/src/hall/`,

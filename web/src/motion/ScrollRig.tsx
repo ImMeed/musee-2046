@@ -67,6 +67,7 @@ export default function ScrollRig({ path, scroll, focus, reduced, parallax }: Sc
   const invalidate = useThree((s) => s.invalidate)
   const shown = useRef<number | null>(null)
   const closeness = useRef(0)
+  const lastFocus = useRef<RigFocus | null>(null)
   const look = useRef({ x: 0, y: 0 })
   const pointer = usePointer(parallax && !reduced)
 
@@ -85,17 +86,20 @@ export default function ScrollRig({ path, scroll, focus, reduced, parallax }: Sc
 
   useFrame((_, dt) => {
     const step = Math.min(dt, 0.1)
+    if (focus) lastFocus.current = focus
     const stop = focus?.stop ?? null
     const goal = stop !== null ? stopProgress(stop, path.stops.length) : (scroll.current ?? 0)
     shown.current = reduced || shown.current === null ? goal : damp(shown.current, goal, 3.2, step)
     const arrived = focus ? (stop === null ? 1 : Math.max(0, 1 - Math.abs(shown.current - goal) * 14)) : 0
     closeness.current = reduced ? arrived : damp(closeness.current, arrived, 4.5, step)
+    if (reduced || (!focus && closeness.current <= 0.002)) lastFocus.current = focus
 
     const key = reduced ? nearestStopKey(shown.current, path.stops) : progressToKey(shown.current, path.stops)
     const onPath = samplePose(path, key)
-    const k = focus ? closeness.current : 0
-    const pose = focus
-      ? { position: lerp3(onPath.position, focus.pose.position, k), target: lerp3(onPath.target, focus.pose.target, k) }
+    const activeFocus = focus ?? lastFocus.current
+    const k = activeFocus ? closeness.current : 0
+    const pose = activeFocus
+      ? { position: lerp3(onPath.position, activeFocus.pose.position, k), target: lerp3(onPath.target, activeFocus.pose.target, k) }
       : onPath
 
     const free = parallax && !reduced ? 1 - closeness.current : 0

@@ -1,5 +1,4 @@
-import { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { defis } from '../defis/registry'
 import type { DefiId } from '../defis/registry'
@@ -10,40 +9,8 @@ import { useMuseum } from '../shared/museum'
 import { useReducedMotion } from '../story/useMediaQuery'
 import DefiDrawer from './DefiDrawer'
 import DefisMenu from './DefisMenu'
-import Hall2D from './Hall2D'
 import HallTour from './HallTour'
 import { hallWings } from './wings'
-
-const VIEW_KEY = 'musee-2046:hall-view'
-
-function readPrefers2d() {
-  try {
-    return localStorage.getItem(VIEW_KEY) === '2d'
-  } catch {
-    return false
-  }
-}
-
-function savePrefers2d(value: boolean) {
-  try {
-    localStorage.setItem(VIEW_KEY, value ? '2d' : '3d')
-  } catch {
-    // Storage can be blocked (private mode); the choice then lasts for this visit only.
-  }
-}
-
-/** Falls back to the 2D hall if the 3D chunk or the WebGL context fails at runtime. */
-class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false }
-
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children
-  }
-}
 
 export default function Hall() {
   const [params, setParams] = useSearchParams()
@@ -55,9 +22,7 @@ export default function Hall() {
   const previous = useRef<DefiId | null>(null)
   const opener = useRef<HTMLElement | null>(null)
   const [webgl] = useState(hasWebGL)
-  const [prefers2d, setPrefers2d] = useState(readPrefers2d)
   const reduced = useReducedMotion()
-  const show3d = webgl && !prefers2d
 
   const wings = useMemo(() => hallWings(rooms), [rooms])
   const highlights = useMemo(() => pickHighlights(rooms, exhibits, votes), [rooms, exhibits, votes])
@@ -91,60 +56,28 @@ export default function Hall() {
     [setParams, navigate],
   )
   const close = useCallback(() => setParams({}), [setParams])
+  const visit = useCallback(() => navigate('/visite'), [navigate])
 
-  const toggleView = () => {
-    savePrefers2d(!prefers2d)
-    setPrefers2d(!prefers2d)
-  }
-
-  const hall2d = <Hall2D defis={defis} wings={wings} highlights={highlights} seen={seen} onOpen={open} />
-
-  const viewSwitch = webgl && (
-    <button
-      type="button"
-      aria-pressed={prefers2d}
-      onClick={toggleView}
-      className="glass lit fixed top-6 right-6 z-20 rounded-md px-3 py-1.5 font-mono text-xs tracking-[0.2em] text-bone-dim uppercase"
-    >
-      Vue 2D
-    </button>
-  )
   const footer = (
-    <footer className="fixed inset-x-0 bottom-0 z-10 border-t border-night-3 bg-night/85 px-6 py-3 backdrop-blur">
+    <footer className="glass fixed bottom-4 left-1/2 z-10 w-fit max-w-[calc(100vw-2rem)] -translate-x-1/2 px-5 py-2.5">
       <DefisMenu />
     </footer>
   )
-  const drawer = active && <DefiDrawer key={active.id} defi={active} scene={show3d} onClose={close} />
-
-  const flat = (
-    <div className="relative min-h-screen overflow-hidden bg-night text-bone">
-      <div className="absolute inset-0">{hall2d}</div>
-      <header className="pointer-events-none relative z-10 px-6 pt-8 sm:px-10">
-        <p className="font-mono text-xs tracking-[0.25em] text-bone-dim uppercase">Hall · 2046</p>
-        <h1 className="mt-3 font-display text-5xl leading-none font-bold tracking-tight sm:text-7xl">Musée 2046</h1>
-        <p className="mt-3 max-w-md text-bone-dim">Vos souvenirs du futur s'effacent. Approchez un objet.</p>
-      </header>
-    </div>
-  )
+  const drawer = active && <DefiDrawer key={active.id} defi={active} scene={webgl} onClose={close} />
 
   return (
     <div ref={root}>
-      {show3d ? (
-        <Fallback fallback={flat}>
-          <HallTour
-            defis={defis}
-            wings={wings}
-            highlights={highlights}
-            seen={seen}
-            defi={focused}
-            reduced={reduced}
-            onOpenDefi={open}
-          />
-        </Fallback>
-      ) : (
-        flat
-      )}
-      {viewSwitch}
+      <HallTour
+        defis={defis}
+        wings={wings}
+        highlights={highlights}
+        seen={seen}
+        defi={focused}
+        reduced={reduced}
+        webgl={webgl}
+        onOpenDefi={open}
+        onVisit={visit}
+      />
       {footer}
       {drawer}
     </div>

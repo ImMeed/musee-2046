@@ -35,13 +35,18 @@ export default function SolarHud() {
         en orbite
       </p>
       {self && (
-        <p className="flex items-center gap-2 text-xs text-bone-dim">
+        <p className="flex flex-wrap items-center gap-2 text-xs text-bone-dim">
           <span
             aria-hidden="true"
-            className="size-2.5 rounded-full"
+            className="size-2.5 rounded-full ring-2 ring-future/75"
             style={{ background: self.appearance.color, boxShadow: `0 0 8px ${self.appearance.color}` }}
           />
-          Votre planète : <span className="font-future text-bone">{self.planetName}</span>
+          <span>
+            Votre planète : <span className="font-future text-bone">{self.planetName}</span>
+          </span>
+          <span className="micro border border-future/60 bg-future/15 px-1.5 py-0.5 text-[0.65rem] leading-none text-future">
+            Vous
+          </span>
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">

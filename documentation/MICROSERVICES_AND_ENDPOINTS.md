@@ -90,10 +90,11 @@ Points clés :
 > `web/src/p2p/` est complète et testée (163 tests Vitest).
 > `web/src/shared/museum.tsx` ouvre la présence (chargement paresseux, jamais
 > en test, seulement si `isP2PSupported()`) et alimente le store
-> `web/src/shared/solarPresence.ts`, que `SolarSystem.tsx` lit pour dessiner
-> les planètes des visiteurs à côté des huit planètes du système. Les
-> composants `web/src/hall/SolarHud.tsx` (sur `/`), `SolarNotifications.tsx`
-> (cartes `.glass` d'arrivée et de départ) et `PlanetDetectivePanel.tsx` (lit
+> `web/src/shared/solarPresence.ts`, que `SolarSystem.tsx` lit pour afficher un
+> système démarrant avec le Soleil seul puis faire apparaître une planète 3D par
+> visiteur connecté (celle du visiteur mise en avant par `★ VOUS`) avant de la
+> retirer à son départ. Les composants `web/src/hall/SolarHud.tsx` (sur `/`),
+> `SolarNotifications.tsx` (cartes `.glass` d'arrivée et de départ) et `PlanetDetectivePanel.tsx` (lit
 > `VITE_DETECTIVE_URL`) sont montés par `web/src/App.tsx`. Le mur
 > (`openWall`) est ouvert par `web/src/defis/visitors/Panel.tsx`.
 

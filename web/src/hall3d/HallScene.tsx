@@ -8,6 +8,7 @@ import Highlight from './scene/Highlight'
 import Lighting from './scene/Lighting'
 import Sentinel from './scene/Sentinel'
 import SolarSystem from './scene/SolarSystem'
+import VisitPlus, { VISIT_KEY } from './scene/VisitPlus'
 import { TargetGroup } from './scene/kit'
 import { WingPiece } from './scene/WingPiece'
 import { positionOf, targetKey } from './targets'
@@ -28,6 +29,7 @@ export interface HallSceneProps {
   quality: 'high' | 'low'
   onHover: (key: string | null) => void
   onSelect: (t: HallTarget) => void
+  onVisit?: () => void
   /** The camera rig, which the hall drives from the page scroll. */
   rig?: ReactNode
 }
@@ -42,6 +44,7 @@ export default function HallScene({
   quality,
   onHover,
   onSelect,
+  onVisit,
   rig,
 }: HallSceneProps) {
   const mood = useGuardMood()
@@ -87,6 +90,7 @@ export default function HallScene({
           <Highlight exhibit={exhibit} room={room} seen={seen.has(exhibit.id)} reduced={reduced} />,
         ),
       )}
+      <VisitPlus hot={active === VISIT_KEY} reduced={reduced} onHover={onHover} onVisit={onVisit} />
       {rig}
     </>
   )

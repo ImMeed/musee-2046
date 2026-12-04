@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetLoopback } from './test/loopback';
 
-const tab = vi.hoisted(() => ({ id: 'tab-0' }));
+const tab = vi.hoisted(() => ({ id: 'tab-0', failTransport: false }));
 
 vi.mock('trystero', async () => {
   const loopback = await import('./test/loopback');
@@ -9,8 +9,10 @@ vi.mock('trystero', async () => {
     get selfId() {
       return tab.id;
     },
-    joinRoom: (config: unknown, roomId: string) =>
-      loopback.joinRoom(`${(config as { appId: string }).appId}`, roomId, tab.id),
+    joinRoom: (config: unknown, roomId: string) => {
+      if (tab.failTransport) throw new Error('offline');
+      return loopback.joinRoom(`${(config as { appId: string }).appId}`, roomId, tab.id);
+    },
   };
 });
 
@@ -51,6 +53,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
 
 describe('presence', () => {
   beforeEach(() => {
+    tab.failTransport = false;
     resetLoopback();
   });
 
@@ -192,5 +195,64 @@ describe('presence', () => {
     expect(second.getView().state).not.toBe('closed');
     expect(count(second)).toBe(1);
     await second.close();
+  });
+
+  it('discovers same-origin tabs via BroadcastChannel even when WebRTC fails, and removes them on pagehide/close', async () => {
+    tab.failTransport = true;
+    const a = await openTab('bc-a', undefined, 'Europa');
+    const b = await openTab('bc-b', undefined, 'Titan');
+    await vi.waitFor(() => expect([count(a.presence), count(b.presence)]).toEqual([2, 2]));
+    expect(a.presence.getView().sessions.find((s) => s.sessionId === 'bc-b')).toMatchObject({
+      planetName: 'Titan',
+      self: false,
+    });
+
+    window.dispatchEvent(new Event('pagehide'));
+    await vi.waitFor(() => expect([count(a.presence), count(b.presence)]).toEqual([1, 1]));
+    expect(a.presence.getView().sessions.map((s) => s.sessionId)).toEqual(['bc-a']);
+    await a.presence.close();
+    await b.presence.close();
+  });
+
+  it('rejects forged or tampered BroadcastChannel payloads', async () => {
+    tab.failTransport = true;
+    const a = await openTab('bc-safe', undefined, 'Europa');
+    const channel = new BroadcastChannel(`${APP_ID}:hall`);
+    try {
+      const { canonicalPresenceBytes } = await import('./canonical');
+      const { generateIdentity, signBytes } = await import('./identity');
+      const identity = await generateIdentity();
+      const fields = {
+        appId: APP_ID,
+        sessionId: 'bc-evil',
+        publicKey: identity.publicKey,
+        joinedAt: Date.now(),
+        planetName: 'Titan',
+      };
+      const signature = await signBytes(identity, canonicalPresenceBytes(fields));
+
+      channel.postMessage({ kind: 'hello', sessionId: 42 });
+      channel.postMessage({ kind: 'leave', sessionId: 'bc-safe' });
+      channel.postMessage({
+        kind: 'hello',
+        sessionId: 'bc-evil',
+        payload: { publicKey: fields.publicKey, joinedAt: fields.joinedAt, planetName: 'Mars', signature },
+      });
+      await settle();
+      expect(count(a.presence)).toBe(1);
+
+      channel.postMessage({
+        kind: 'hello',
+        sessionId: 'bc-evil',
+        payload: { publicKey: fields.publicKey, joinedAt: fields.joinedAt, planetName: 'Titan', signature },
+      });
+      await vi.waitFor(() => expect(count(a.presence)).toBe(2));
+
+      channel.postMessage({ kind: 'leave', sessionId: 'bc-evil' });
+      await vi.waitFor(() => expect(count(a.presence)).toBe(1));
+    } finally {
+      channel.close();
+      await a.presence.close();
+    }
   });
 });

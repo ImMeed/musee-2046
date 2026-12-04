@@ -44,6 +44,10 @@ vi.mock('./scene/Architecture', () => ({
 }))
 vi.mock('./scene/WingPiece', () => ({ WingPiece: () => null }))
 vi.mock('./scene/SolarSystem', () => ({ default: () => null }))
+vi.mock('./scene/VisitPlus', () => ({
+  VISIT_KEY: 'visit:tour',
+  default: ({ onVisit }: { onVisit?: () => void }) => <div data-testid="visit-plus" onClick={() => onVisit?.()} />,
+}))
 vi.mock('./scene/Lighting', () => ({ default: () => null }))
 vi.mock('./scene/DefiProps', () => ({ default: () => null }))
 vi.mock('./scene/Sentinel', () => ({ default: ({ mood }: { mood: string }) => <div data-testid="sentinel" data-mood={mood} /> }))
@@ -262,5 +266,12 @@ describe('Hall3D scene wiring', () => {
     runFrames(130, 16.7)
     expect(screen.getByTestId('architecture').dataset.quality).toBe('high')
     expect(frames.size).toBe(0)
+  })
+
+  it('forwards clicking the 3D VisitPlus prop to onVisit', () => {
+    const onVisit = vi.fn()
+    renderHall({ onVisit })
+    fireEvent.click(screen.getByTestId('visit-plus'))
+    expect(onVisit).toHaveBeenCalledOnce()
   })
 })

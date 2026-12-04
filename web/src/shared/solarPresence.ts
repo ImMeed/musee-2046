@@ -45,7 +45,7 @@ export interface SolarVisitorPlanet extends PlanetSession {
 }
 
 export const MAX_SOLAR_NOTIFICATIONS = 4
-export const SOLAR_NOTIFICATION_MS = 6500
+export const SOLAR_NOTIFICATION_MS = 3000
 
 const INITIAL: SolarState = {
   liveSessions: [],
