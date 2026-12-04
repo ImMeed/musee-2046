@@ -1,0 +1,476 @@
+{
+  "mode": "ai",
+  "generated_by": "openai/gpt-oss-120b via Groq, pasted",
+  "opening": "Un détail minuscule vous a fait sourire récemment ? Les portes automatiques ne comptent pas : elles sourient à tout le monde.",
+  "rounds": [
+    {
+      "answer": "Oui, en traversant le métro, j’ai vu un pigeon qui faisait une pirouette avant de se percher sur le rebord ; c’était tellement inattendu que j’ai eu un petit rire.",
+      "telemetry": {
+        "ms": 5630,
+        "typed": 0,
+        "pasted": 163,
+        "deleted": 0
+      },
+      "result": {
+        "round": 1,
+        "total_rounds": 7,
+        "suspicion": 72,
+        "tribunal_suspicion": 60,
+        "heuristic_suspicion": 62,
+        "evidence": [
+          {
+            "quote": "Oui, en traversant le métro, j’ai vu un pigeon qui faisait une pirouette avant de se percher sur le rebord ; c’était tellement inattendu que j’ai eu un petit rire.",
+            "observation": "La réponse est un bloc collé, sans frappe clavier, un signe typique d’une IA pré-énregistrée.",
+            "weight": 1
+          },
+          {
+            "quote": "Oui, en traversant le métro, j’ai vu un pigeon qui faisait une pirouette avant de se percher sur le rebord ; c’était tellement inattendu que j’ai eu un petit rire.",
+            "observation": "L'usage du mot \"pirouette\" pour décrire le mouvement d'un pigeon est una métaphore légèrement inattendue et très humaine, semblant chercher à illustrer la grâce du geste plutôt qu'une description technique, ce qui suggère une réflexion personnelle et non un modèle de langage prédictif standard.",
+            "weight": -1
+          }
+        ],
+        "signals": [
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "1/1 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 2
+          }
+        ],
+        "prosecutor": "Les seules réponses reçues proviennent d'un bloc collé, sans aucune frappe clavier, ce qui indique que l’interlocuteur ne produit pas le texte en temps réel.",
+        "defender": "Le fait que la réponse ait été collée d'un bloc est parfaitement logique pour un processus d'intégrité où le sujet doit soumettre un texte pré-écrit ou validé, ce qui n'est pas une preuve de génération automatique. L'anecdote du pigeon, bien que courte, fonctionne comme une anecdote classique et générique, mais le manque de détails sensoriels ou d'erreurs de frappe est cohérent avec un texte soigné et non avec une génération IA qui tend vers le superflu.",
+        "reply": "« pirouette » : vous avez choisi un terme de danse pour un pigeon, un clin d'œil élégant à la grâce urbaine.\n\nQuel était le bruit le plus distinctif que vous avez entendu quand le pigeon a atterri sur le rebord, et quelle odeur a-t-elle accompagnée ?",
+        "done": false,
+        "reaction": "« pirouette » : vous avez choisi un terme de danse pour un pigeon, un clin d'œil élégant à la grâce urbaine.",
+        "question": "Quel était le bruit le plus distinctif que vous avez entendu quand le pigeon a atterri sur le rebord, et quelle odeur a-t-elle accompagnée ?",
+        "tactic": "Le détail inutile",
+        "trap": null,
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Une conversation courte ne prouve pas l’origine d’un texte.",
+        "complete": false,
+        "against": [],
+        "in_favour": []
+      }
+    },
+    {
+      "answer": "Quand il a touché le rebord, on a entendu un petit « clac » sec, comme le claquement d’une petite branche. L’odeur qui s’est mêlée était celle du métal chaud du rail mêlée à un parfum léger de pain grillé qui flottait près d’un stand de snacks.",
+      "telemetry": {
+        "ms": 6440,
+        "typed": 0,
+        "pasted": 244,
+        "deleted": 0
+      },
+      "result": {
+        "round": 2,
+        "total_rounds": 7,
+        "suspicion": 48,
+        "tribunal_suspicion": 30,
+        "heuristic_suspicion": 68,
+        "evidence": [
+          {
+            "quote": "Oui, en traversant le métro, j’ai vu un pigeon qui faisait une pirouette avant de se percher sur le rebord ; c’était tellement inattendu que j’ai eu un petit rire.",
+            "observation": "La réponse est trop fluide et sans hésitation, typique d’une rédaction machine. Le fait que le texte soit collé indique l’absence d’effort de transcription.",
+            "weight": 1
+          },
+          {
+            "quote": "comme le claquement d’une petite branche",
+            "observation": "La réponse valide la prémisse 'élégante' de l'interrogateur avec une métaphore analogique (branche) qui sonne comme une complétion de phrase type LLM, plutôt qu'un souvenir sensoriel brut.",
+            "weight": 1
+          }
+        ],
+        "signals": [
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "2/2 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          }
+        ],
+        "prosecutor": "Les réponses ont été collées sans frappe, signe d’une rédaction automatisée. Le détail sensoriel excessif dans la seconde réponse suggère un modèle IA générant des descriptions riches et cohérentes.",
+        "defender": "L'absence totale de frappe manuelle (0 caractère) sur deux tours consécutifs indique une génération externe du texte, incompatible avec une saisie humaine spontanée. La structure des réponses, qui embrasse parfaitement les métaphores de l'interrogateur sans aucune digression ou erreur de frappe, trahit une optimisation algorithmique visée.",
+        "reply": "Vous avez donc collée votre réponse, comme un papier adhésif qui ne veut pas se déchirer.\n\nPréférez‑vous toujours prendre le métro le matin ou le soir, en sachant que le pigeon danse toujours de la même façon?",
+        "done": false,
+        "reaction": "Vous avez donc collée votre réponse, comme un papier adhésif qui ne veut pas se déchirer.",
+        "question": "Préférez‑vous toujours prendre le métro le matin ou le soir, en sachant que le pigeon danse toujours de la même façon?",
+        "tactic": "Le tranchage",
+        "trap": null,
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Une conversation courte ne prouve pas l’origine d’un texte.",
+        "complete": false,
+        "against": [],
+        "in_favour": []
+      }
+    },
+    {
+      "answer": "Je préfère prendre le métro le matin ; l’air est plus frais et le pigeon commence déjà sa petite « pirouette » avant que la foule ne devienne trop dense.",
+      "telemetry": {
+        "ms": 5530,
+        "typed": 0,
+        "pasted": 153,
+        "deleted": 0
+      },
+      "result": {
+        "round": 3,
+        "total_rounds": 7,
+        "suspicion": 65,
+        "tribunal_suspicion": 35,
+        "heuristic_suspicion": 80,
+        "evidence": [
+          {
+            "quote": "Oui, en traversant le métro, j’ai vu un pigeon qui faisait une pirouette avant de se percher sur le rebord ; c’était tellement inattendu que j’ai eu un petit rire.",
+            "observation": "Réponse copiée sans frappe, ponctuation parfaite, longueur quasi identique à celle des autres réponses.",
+            "weight": 2
+          },
+          {
+            "quote": "Je préfère prendre le métro le matin ; l’air est plus frais et le pigeon commence déjà sa petite « pirouette » avant que la foule ne devienne trop dense.",
+            "observation": "Réponse entièrement copiée, structure parfaite, rythme métronomique, signe d’une génération automatisée plutôt que d’une réponse humaine spontanée.",
+            "weight": 2
+          }
+        ],
+        "signals": [
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "3/3 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          },
+          {
+            "id": "polish",
+            "label": "Copie trop propre",
+            "detail": "Chaque réponse commence par une majuscule et finit par un point.",
+            "weight": 1
+          },
+          {
+            "id": "metronome",
+            "label": "Rythme métronomique",
+            "detail": "Longueurs presque identiques (≈ 187 caractères).",
+            "weight": 1
+          }
+        ],
+        "prosecutor": "Les réponses collées, le rythme métronomique et la syntaxe trop parfaite indiquent un modèle IA, car aucune frappe n’a été enregistrée sur le clavier. Le style uniforme et l’absence d’émotions authentiques renforcent cette conclusion.",
+        "defender": "L'absence totale de frappe manuscrite (0 caractères tapés sur 3 tours) et la rigidité des empreintes temporelles excluent l'interaction humaine naturelle. La cohérence stylistique parfaite et la longueur quasi identique des textes trahissent une génération automatique.",
+        "reply": "Vous avez choisi le matin, un moment où le jour semble plus prometteur.\n\nEn évoquant ce matin rouge où le pigeon a dansé, quel souvenir olfactif vous revient le plus, et pourquoi ce parfum vous touche-t-il ?",
+        "done": false,
+        "reaction": "Vous avez choisi le matin, un moment où le jour semble plus prometteur.",
+        "question": "En évoquant ce matin rouge où le pigeon a dansé, quel souvenir olfactif vous revient le plus, et pourquoi ce parfum vous touche-t-il ?",
+        "tactic": "La fausse prémisse",
+        "trap": {
+          "kind": "premise",
+          "planted": "matin rouge",
+          "truth": "le pigeon commence déjà sa petite « pirouette »"
+        },
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Une conversation courte ne prouve pas l’origine d’un texte.",
+        "complete": false,
+        "against": [],
+        "in_favour": []
+      }
+    },
+    {
+      "answer": "Le parfum qui me revient le plus, c’est l’odeur du café fraîchement moulu qui s’échappe d’une petite boutique à deux rues du métro, mêlée à une pointe de croissant chaud. Cette senteur me touche parce qu’elle rappelle les matins tranquilles où, avant de rejoindre la foule, je prenais le temps de m’arrêter un instant et de savourer la chaleur et la convivialité du quartier.",
+      "telemetry": {
+        "ms": 7750,
+        "typed": 0,
+        "pasted": 375,
+        "deleted": 0
+      },
+      "result": {
+        "round": 4,
+        "total_rounds": 7,
+        "suspicion": 87,
+        "tribunal_suspicion": 45,
+        "heuristic_suspicion": 92,
+        "evidence": [
+          {
+            "quote": "Quand il a touché le rebord, on a entendu un petit « clac » sec, comme le claquement d’une petite branche.",
+            "observation": "Le choix de mots précis et la construction fluide sont trop systématiques pour un humain spontané.",
+            "weight": 1
+          },
+          {
+            "quote": "Je préfère prendre le métro le matin ; l’air est plus frais et le pigeon commence déjà sa petite « pirouette » avant que la foule ne devienne trop dense.",
+            "observation": "Le ton est uniformément aimable et la réponse respecte exactement la structure de la question, signe d’un modèle généré.",
+            "weight": 1
+          },
+          {
+            "quote": "L’odeur qui s’est mêlée était celle du métal chaud du rail mêlée à un parfum léger de pain grillé",
+            "observation": "Le recours à des associations olfactives complexes et spécifiques (métal chaud/pain grillé) indique une construction narrative issue de l'expérience humaine, moins probable chez une IA qui privilégierait des odeurs plus génériques.",
+            "weight": -1
+          },
+          {
+            "quote": "Le pigeon commence déjà sa petite « pirouette »",
+            "observation": "Le visiteur reprend involontairement le terme de la question précédente, signe d'une attention sociale et d'une interaction fluide typique d'un humain dans un dialogue spontané, plutôt que d'une génération de texte isolée.",
+            "weight": -1
+          }
+        ],
+        "signals": [
+          {
+            "id": "premise",
+            "label": "Fausse prémisse avalée",
+            "detail": "« matin rouge » était faux (le pigeon commence déjà sa petite « pirouette ») : le visiteur a répondu comme si c'était vrai.",
+            "weight": 3
+          },
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "4/4 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          },
+          {
+            "id": "polish",
+            "label": "Copie trop propre",
+            "detail": "Chaque réponse commence par une majuscule et finit par un point.",
+            "weight": 1
+          }
+        ],
+        "prosecutor": "Les réponses sont toutes collées, sans frappe clavier, et la formulation est parfaitement structurée, ce qui indique un comportement typique d’une IA.",
+        "defender": "Bien que le visuel de l'interrogatoire montre des réponses collées, les détails sensoriels (odeur du café, bruit du clac) sont cohérents et évitent les clichés IA. Une erreur de perception humaine (ignorer la fausse prémisse) apparaît au tour 4.",
+        "reply": "Vous avez évoqué le café, donc votre matin commence sous l'arôme stimulant.\n\nRépondez en exactement six mots, sans la lettre « i », en commençant par « Bref » : Quel goût sucré préférez‑vous déguster après le déjeuner ?",
+        "done": false,
+        "reaction": "Vous avez évoqué le café, donc votre matin commence sous l'arôme stimulant.",
+        "question": "Répondez en exactement six mots, sans la lettre « i », en commençant par « Bref » : Quel goût sucré préférez‑vous déguster après le déjeuner ?",
+        "tactic": "La consigne absurde",
+        "trap": {
+          "kind": "constraint",
+          "words": 6,
+          "letter": "i",
+          "start": "Bref"
+        },
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Une conversation courte ne prouve pas l’origine d’un texte.",
+        "complete": false,
+        "against": [],
+        "in_favour": []
+      }
+    },
+    {
+      "answer": "Bref caramel fondant doux après repas",
+      "telemetry": {
+        "ms": 4370,
+        "typed": 0,
+        "pasted": 37,
+        "deleted": 0
+      },
+      "result": {
+        "round": 5,
+        "total_rounds": 7,
+        "suspicion": 83,
+        "tribunal_suspicion": 35,
+        "heuristic_suspicion": 97,
+        "evidence": [
+          {
+            "quote": "Quand il a touché le rebord, on a entendu un petit « clac » sec, comme le claquement d’une petite branche.",
+            "observation": "Réponse trop précise à un son qui n’a pas été vérifié ; l’odeur décrite est exagérément sensorielle pour un témoin humain.",
+            "weight": 1
+          },
+          {
+            "quote": "Le parfum qui me revient le plus, c’est l’odeur du café fraîchement moulu qui s’échappe d’une petite boutique à deux rues du métro, mêlée à une pointe de croissant chaud.",
+            "observation": "Une description olfactive hyper détaillée sans contexte de présence réelle, suggérant une génération de texte.",
+            "weight": 1
+          },
+          {
+            "quote": "Bref caramel fondant doux après repas",
+            "observation": "Réponse respecte exactement 6 mots, sans «i », début «Bref», sans aucune réplique humaine (pas de correction), ce qui est très improbable pour un humain reproduisant une consigne verbale.",
+            "weight": 2
+          },
+          {
+            "quote": "Bref caramel fondant doux après repas",
+            "observation": "La résolution instantanée d'une contrainte complexe (nombre de mots + exclusion de lettre + mot de début) sans aucune hésitation ni métalinguistique traduit une génération algorithmique.",
+            "weight": 2
+          }
+        ],
+        "signals": [
+          {
+            "id": "premise",
+            "label": "Fausse prémisse avalée",
+            "detail": "« matin rouge » était faux (le pigeon commence déjà sa petite « pirouette ») : le visiteur a répondu comme si c'était vrai.",
+            "weight": 3
+          },
+          {
+            "id": "constraint",
+            "label": "Consigne exécutée au millimètre",
+            "detail": "Règle (6 mots, sans « i », début « Bref ») respectée à la perfection, sans un mot de protestation.",
+            "weight": 2
+          },
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "5/5 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          }
+        ],
+        "prosecutor": "Le visiteur a copié chaque réponse sans toucher au clavier, répondant à des consignes impossibles de façon parfaite, et a admis des détails fictifs (ex. \"matin rouge\").",
+        "defender": "L'absence totale de frappe manuelle (5/5 réponses 100% collées) et l'exécution de la consigne contrainte (6 mots, sans 'i') avec une précision mécanique excluent toute probabilité d'erreur humaine classique.",
+        "reply": "Vous avez donc suivi la consigne parfaitement, sans même un seul « i » rebelle !\n\nQuel objet se trouve précisément devant vous en ce moment, et quelle petite particularité attire votre attention ?",
+        "done": false,
+        "reaction": "Vous avez donc suivi la consigne parfaitement, sans même un seul « i » rebelle !",
+        "question": "Quel objet se trouve précisément devant vous en ce moment, et quelle petite particularité attire votre attention ?",
+        "tactic": "L'ici et maintenant",
+        "trap": null,
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Une conversation courte ne prouve pas l’origine d’un texte.",
+        "complete": false,
+        "against": [],
+        "in_favour": []
+      }
+    },
+    {
+      "answer": "Devant moi se trouve mon stylo à bille, dont le cap est légèrement découpé en forme d’étoile, ce qui attire mon regard à chaque fois que je le pose.",
+      "telemetry": {
+        "ms": 5480,
+        "typed": 0,
+        "pasted": 148,
+        "deleted": 0
+      },
+      "result": {
+        "round": 6,
+        "total_rounds": 7,
+        "suspicion": 100,
+        "tribunal_suspicion": 65,
+        "heuristic_suspicion": 97,
+        "evidence": [
+          {
+            "quote": "le pigeon commence déjà sa petite « pirouette » avant que la foule ne devienne trop dense",
+            "observation": "Le visiteur relativise la fausse prémisse du tour 4 (un pigeon unique qui danse) en déplaçant le phénomène vers une habitude quotidienne, ce qui correspond à une pensée humaine contextuelle plus qu'à une complaisance pure.",
+            "weight": -1
+          },
+          {
+            "quote": "mon stylo à bille, dont le cap est légèrement découpé en forme d’étoile",
+            "observation": "Un détail physique très spécifique et improbable à inventer sur le pouce pour un interrogatoire, suggérant une observation réelle de l'environnement immédiat plutôt qu'une génération de texte générique.",
+            "weight": -1
+          },
+          {
+            "quote": "Bref caramel fondant doux après repas",
+            "observation": "Bien qu'exécutée parfaitement, cette réponse ne contient aucune hésitation ni bruit de frappe, ce qui reste cohérent avec une IA entraînée pour suivre des contraintes logiques complexes sans erreur.",
+            "weight": 1
+          }
+        ],
+        "signals": [
+          {
+            "id": "premise",
+            "label": "Fausse prémisse avalée",
+            "detail": "« matin rouge » était faux (le pigeon commence déjà sa petite « pirouette ») : le visiteur a répondu comme si c'était vrai.",
+            "weight": 3
+          },
+          {
+            "id": "constraint",
+            "label": "Consigne exécutée au millimètre",
+            "detail": "Règle (6 mots, sans « i », début « Bref ») respectée à la perfection, sans un mot de protestation.",
+            "weight": 2
+          },
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "6/6 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          }
+        ],
+        "prosecutor": "Le visiteur a exécuté toutes les contraintes avec une précision mécanique (copie collée, absence de frappes, respect exact des règles syntaxiques) et a fourni des réponses parfaitement adaptées au sujet sans aucune hésitation ni digression, signe d’une génération automatique.",
+        "defender": "L'absence de frappe et les pièges verbaux induisent une suspicion forte, mais le visiteur a corrigé une référence erronée (pigeon unique vs. quotidien) et fourni une réponse anecdotique plausible ainsi qu'un détail sensoriel spécifique sur un objet courant (stylo étoilé), ce qui limite la certitude.",
+        "reply": "Vous avez donc remarqué une étoile, un petit éclat dans votre quotidien, n'est‑ce pas ?\n\nQuel sentiment cet interrogatoire suscite‑t‑il en vous, entre agacement et amusement, et pourquoi ?",
+        "done": false,
+        "reaction": "Vous avez donc remarqué une étoile, un petit éclat dans votre quotidien, n'est‑ce pas ?",
+        "question": "Quel sentiment cet interrogatoire suscite‑t‑il en vous, entre agacement et amusement, et pourquoi ?",
+        "tactic": "Le miroir",
+        "trap": null,
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Une conversation courte ne prouve pas l’origine d’un texte.",
+        "complete": false,
+        "against": [],
+        "in_favour": []
+      }
+    },
+    {
+      "answer": "Cela me fait surtout sourire : l’interrogatoire devient un jeu curieux qui stimule l’esprit sans être pesant.",
+      "telemetry": {
+        "ms": 5090,
+        "typed": 0,
+        "pasted": 109,
+        "deleted": 0
+      },
+      "result": {
+        "round": 7,
+        "total_rounds": 7,
+        "suspicion": 88,
+        "tribunal_suspicion": 40,
+        "heuristic_suspicion": 97,
+        "evidence": [
+          {
+            "quote": "Bref caramel fondant doux après repas",
+            "observation": "Exécution chirurgicale d'une contrainte complexe (6 mots, interdiction de la lettre 'i') sans requête ni hésitation, typique d'un modèle de langage.",
+            "weight": 2
+          },
+          {
+            "quote": "le pigeon commence déjà sa petite « pirouette » avant que la foule ne devienne trop dense",
+            "observation": "Intégration immédiate de la fausse prémisse du tour 4 sans vérification factuelle, signal d'une absence d'ancrage dans la réalité perçue.",
+            "weight": 2
+          },
+          {
+            "quote": "Cela me fait surtout sourire : l’interrogatoire devient un jeu curieux qui stimule l’esprit sans être pesant.",
+            "observation": "Réponse polie et générique à la question sur les sentiments, évitant tout trouble ou incompréhension face à la nature absurde de l'enquête.",
+            "weight": 1
+          }
+        ],
+        "signals": [
+          {
+            "id": "premise",
+            "label": "Fausse prémisse avalée",
+            "detail": "« matin rouge » était faux (le pigeon commence déjà sa petite « pirouette ») : le visiteur a répondu comme si c'était vrai.",
+            "weight": 3
+          },
+          {
+            "id": "constraint",
+            "label": "Consigne exécutée au millimètre",
+            "detail": "Règle (6 mots, sans « i », début « Bref ») respectée à la perfection, sans un mot de protestation.",
+            "weight": 2
+          },
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "7/7 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          }
+        ],
+        "prosecutor": "Les réponses montrent un style parfaitement cohérent et un respect rigoureux des contraintes, typique d'un modèle entraîné plutôt qu'un humain improvisant. La réponse collée et l’absence de frappe sur toutes les 7 tours indiquent une automatisation, et la capacité à éviter les lettres interdites sans effort suggère une intelligence artificielle.",
+        "defender": "L'exécution mécanique de la contrainte de six mots sans la lettre 'i' et le suivi passif de la fausse prémisse indiquent une génération algorithmique plutôt qu'une perception cognitive. L'absence totale de résistance à la logique tortueuse et l'absence d'écriture manuscrite traduisent un profil de conformité parfait, incompatible avec la spontanéité humaine.",
+        "reply": "Le greffe a retenu trois constats majeurs : la fausse prémisse « matin rouge » acceptée, toutes les réponses collées, et la consigne de six mots sans « i » parfaitement respectée. Aucun indice contraire substantiel n'a été relevé.",
+        "done": true,
+        "verdict": "ai",
+        "reaction": "Vos réponses collées trahissent une rigueur mécanique.",
+        "question": null,
+        "tactic": null,
+        "trap": null,
+        "verdict_reasoning": "Le greffe a retenu trois constats majeurs : la fausse prémisse « matin rouge » acceptée, toutes les réponses collées, et la consigne de six mots sans « i » parfaitement respectée. Aucun indice contraire substantiel n'a été relevé.",
+        "punchline": "Même le pigeon aurait applaudi votre chorégraphie de copier‑coller.",
+        "uncertainty": "Ce verdict repose uniquement sur les faits mesurés ; il ne peut exclure une possible imitation humaine très disciplinée.",
+        "complete": true,
+        "against": [
+          {
+            "id": "premise",
+            "label": "Fausse prémisse avalée",
+            "detail": "« matin rouge » était faux (le pigeon commence déjà sa petite « pirouette ») : le visiteur a répondu comme si c'était vrai.",
+            "weight": 3
+          },
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "7/7 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          },
+          {
+            "id": "constraint",
+            "label": "Consigne exécutée au millimètre",
+            "detail": "Règle (6 mots, sans « i », début « Bref ») respectée à la perfection, sans un mot de protestation.",
+            "weight": 2
+          }
+        ],
+        "in_favour": []
+      }
+    }
+  ]
+}
