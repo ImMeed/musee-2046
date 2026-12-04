@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Vec3 } from '../camera'
 
 export type PropName = 'bench' | 'rope' | 'column' | 'crt' | 'desk' | 'typewriter' | 'scoreboard' | 'display-case'
-export type Slot = 'sentinel' | 'texture:floor' | `prop:${PropName}` | `highlight:${string}`
+export type Slot = 'sentinel' | 'texture:floor' | `prop:${PropName}` | `highlight:${string}` | `image:${string}`
 
 export interface ModelEntry {
   slot: Slot
@@ -26,7 +26,8 @@ function isSlot(value: unknown): value is Slot {
   if (typeof value !== 'string') return false
   if (value === 'sentinel' || value === 'texture:floor') return true
   if (value.startsWith('prop:')) return PROPS.includes(value.slice(5))
-  return value.startsWith('highlight:') && value.length > 'highlight:'.length
+  const named = ['highlight:', 'image:'].find((prefix) => value.startsWith(prefix))
+  return named !== undefined && value.length > named.length
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
@@ -94,7 +95,7 @@ export function parseManifest(input: unknown): {
 
 let pending: Promise<Map<Slot, ModelEntry>> | null = null
 
-function loadManifest() {
+export function loadManifest() {
   pending ??= fetch(MANIFEST_URL)
     .then((res) => (res.ok ? res.json() : []))
     .then((json) => parseManifest(json).entries)

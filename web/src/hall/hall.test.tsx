@@ -214,20 +214,29 @@ test('les salles opens its drawer without moving the 3D camera', async () => {
   expect(screen.getByTestId('hall3d').dataset.focused).toBe('')
 })
 
-test('a 3D wing navigates to its room', async () => {
+test('a 3D wing opens its panel in the hall, with the way into its room', async () => {
   vi.mocked(hasWebGL).mockReturnValue(true)
   mockApi()
   renderApp('/')
-  fireEvent.click(await screen.findByRole('button', { name: '3D aile espace' }))
-  expect(await screen.findByRole('heading', { level: 1, name: 'Espace' })).toBeTruthy()
+  const trigger = await screen.findByRole('button', { name: '3D aile espace' })
+  fireEvent.click(trigger)
+  const panel = await screen.findByRole('dialog', { name: 'Espace' })
+  expect(screen.getByTestId('hall3d').dataset.focused).toBe('wing')
+  expect(within(panel).getByRole('link', { name: 'Entrer dans la salle →' }).getAttribute('href')).toBe('/salle/espace')
+  fireEvent.keyDown(document, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(screen.getByTestId('hall3d').dataset.focused).toBe('')
+  expect(document.activeElement).toBe(trigger)
 })
 
-test('a 3D highlight navigates to its exhibit', async () => {
+test('a 3D highlight opens its exhibit beside the scene', async () => {
   vi.mocked(hasWebGL).mockReturnValue(true)
   mockApi()
   renderApp('/')
   fireEvent.click(await screen.findByRole('button', { name: '3D vaccins' }))
-  expect(await screen.findByRole('heading', { level: 1, name: 'Titre vaccins' })).toBeTruthy()
+  const panel = await screen.findByRole('dialog', { name: 'Titre vaccins' })
+  expect(within(panel).getByRole('link', { name: 'Lire la fiche complète →' }).getAttribute('href')).toBe('/expo/vaccins')
+  expect(screen.getByTestId('hall3d')).toBeTruthy()
 })
 
 test('a 3D défi opens its drawer and gets focus back when it closes', async () => {

@@ -1,18 +1,20 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { AnimationClip, AnimationMixer, Mesh, MeshStandardMaterial } from 'three'
-import type { Group, Object3D } from 'three'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AnimationClip, AnimationMixer, Mesh, MeshStandardMaterial, Object3D } from 'three'
+import type { Group } from 'three'
 import { visorColor, visorFlicker } from '../../shared/guardMood'
 import type { GuardMood } from '../../shared/guardMood'
 import { damp } from '../camera'
 import type { ModelEntry } from '../models/manifest'
 import SlotModel from '../models/SlotModel'
-import { AMBER, AMBER_DEEP, Glow, MONO, NIGHT, NIGHT_3, Solid } from './kit'
+import { AMBER, AMBER_DEEP, Glow, MONO, NIGHT } from './kit'
 import { SentinelStandIn } from './standins'
 import { hash, useCanvasTexture, useHotLevel } from './util'
 
-export const PLINTH_H = 0.5
-const PLINTH_R = 1.5
+export const PLINTH_H = 0.45
+const PLINTH_R = 1.05
+/** The statue is cast at ~5 m; shown at this scale it stays imposing without dwarfing the wings. */
+const STATUE_SCALE = 0.62
 const VISOR_BASE = 1.6
 const VISOR_NAME = /visor|eye|screen/i
 
@@ -52,15 +54,15 @@ function Plinth() {
   return (
     <>
       <mesh position={[0, PLINTH_H / 2, 0]} rotation={[0, Math.PI / 8, 0]}>
-        <cylinderGeometry args={[PLINTH_R, PLINTH_R + 0.1, PLINTH_H, 8]} />
-        <Solid color={NIGHT_3} rough={0.6} />
+        <cylinderGeometry args={[PLINTH_R, PLINTH_R + 0.08, PLINTH_H, 8]} />
+        <meshPhysicalMaterial color="#2a2c31" roughness={0.18} metalness={0.1} clearcoat={0.8} clearcoatRoughness={0.15} />
       </mesh>
       <mesh position={[0, PLINTH_H + 0.01, 0]} rotation={[0, Math.PI / 8, 0]}>
         <cylinderGeometry args={[PLINTH_R - 0.05, PLINTH_R - 0.05, 0.02, 8]} />
         <Glow color={AMBER_DEEP} base={0.4} />
       </mesh>
       <mesh position={[0, PLINTH_H / 2, apothem + 0.02]}>
-        <planeGeometry args={[1.05, 0.165]} />
+        <planeGeometry args={[0.74, 0.116]} />
         <Glow color={AMBER} base={1} map={label} />
       </mesh>
     </>
@@ -84,6 +86,7 @@ export default function Sentinel({ mood, hot, reduced }: SentinelProps) {
   const noop = useCallback(() => {}, [])
   const level = useHotLevel(hot, reduced, noop)
   const talking = mood === 'speaking'
+  const aim = useMemo(() => new Object3D(), [])
 
   const onLoad = useCallback((scene: Object3D, clips: AnimationClip[], entry: ModelEntry) => {
     setModel({ mixer: new AnimationMixer(scene), clips, entry, visors: findVisors(scene) })
@@ -157,7 +160,9 @@ export default function Sentinel({ mood, hot, reduced }: SentinelProps) {
   return (
     <>
       <Plinth />
-      <group position={[0, PLINTH_H, 0]}>
+      <primitive object={aim} position={[0, PLINTH_H + 2, 0]} />
+      <spotLight position={[1.5, 7.5, 4.5]} target={aim} angle={0.42} penumbra={0.8} intensity={60} distance={14} decay={1.5} color="#ffe9cc" />
+      <group position={[0, PLINTH_H, 0]} scale={STATUE_SCALE}>
         <SlotModel
           slot="sentinel"
           onLoad={onLoad}

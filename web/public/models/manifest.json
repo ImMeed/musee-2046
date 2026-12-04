@@ -43,5 +43,21 @@
       -0.06,
       0
     ]
+  },
+  {
+    "slot": "image:premiere-image-trou-noir",
+    "file": "/tour/black-hole-m87.jpg",
+    "source": "https://www.eso.org/public/images/eso1907a/",
+    "licence": "CC-BY-4.0",
+    "author": "EHT Collaboration",
+    "scale": 1
+  },
+  {
+    "slot": "image:curiosity-rover-mars",
+    "file": "/tour/curiosity-buckskin.jpg",
+    "source": "https://images.nasa.gov/details/PIA19808",
+    "licence": "NASA-media",
+    "author": "NASA / JPL-Caltech / MSSS",
+    "scale": 1
   }
 ]

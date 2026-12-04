@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "dev:node": "node --experimental-transform-types --disable-warning=ExperimentalWarning dev/node-server.mjs",
+    "smoke:local": "bash dev/smoke.sh",
     "deploy": "wrangler deploy",
     "types": "wrangler types",
     "typecheck": "tsc --noEmit",
