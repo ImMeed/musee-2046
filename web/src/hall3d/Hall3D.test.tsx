@@ -15,6 +15,7 @@ vi.mock('@react-three/fiber', async (importOriginal) => {
   const { useEffect } = await import('react')
   return {
     ...(await importOriginal<typeof import('@react-three/fiber')>()),
+    useThree: (select: (s: unknown) => unknown) => select({ size: { width: 1600, height: 900 } }),
     Canvas: ({ children }: { children: ReactNode }) => <div data-testid="canvas">{children}</div>,
     useFrame: (callback: (state: unknown, dt: number) => void) => {
       useEffect(() => {
@@ -26,15 +27,24 @@ vi.mock('@react-three/fiber', async (importOriginal) => {
     },
   }
 })
-vi.mock('./CameraRig', () => ({
-  default: ({ focused }: { focused: HallTarget | null }) => <div data-testid="camera" data-focused={focused ? targetKey(focused) : ''} />,
+// The rig sees the focused target through its pose; tag the pose with the target so tests can read it.
+vi.mock('./hallPath', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./hallPath')>()),
+  focusPose: (t: HallTarget) => ({ position: [0, 0, 0], target: [0, 0, 0], key: targetKey(t) }),
+}))
+vi.mock('../motion/ScrollRig', () => ({
+  default: ({ focus }: { focus: { pose: { key: string } } | null }) => (
+    <div data-testid="camera" data-focused={focus ? focus.pose.key : ''} />
+  ),
 }))
 vi.mock('./scene/Architecture', () => ({
   default: ({ quality }: { quality: string }) => <div data-testid="architecture" data-quality={quality} />,
-  Wing: () => null,
   WALL_RADIUS: 8.5,
   CEILING: 6.4,
 }))
+vi.mock('./scene/WingPiece', () => ({ WingPiece: () => null }))
+vi.mock('./scene/SolarSystem', () => ({ default: () => null }))
+vi.mock('./scene/Lighting', () => ({ default: () => null }))
 vi.mock('./scene/DefiProps', () => ({ default: () => null }))
 vi.mock('./scene/Sentinel', () => ({ default: ({ mood }: { mood: string }) => <div data-testid="sentinel" data-mood={mood} /> }))
 vi.mock('./scene/Highlight', () => ({ default: () => null }))
@@ -69,10 +79,22 @@ const exhibit = (id: string, room: RoomId): Exhibit => ({
 
 const HIGHLIGHTS = { sante: exhibit('vaccin', 'sante'), climat: exhibit('giec', 'climat') }
 
+const BASE = {
+  defis,
+  wings: WINGS,
+  highlights: HIGHLIGHTS,
+  seen: new Set<string>(),
+  focused: null,
+  onOpen: () => {},
+  scroll: { current: 0 },
+  layout: 'side' as const,
+  parallax: false,
+}
+
 function renderHall(props: Partial<Parameters<typeof Hall3D>[0]> = {}) {
   const onOpen = vi.fn()
   const view = render(
-    <Hall3D defis={defis} wings={WINGS} highlights={HIGHLIGHTS} seen={new Set()} focused={null} onOpen={onOpen} {...props} />,
+    <Hall3D {...BASE} onOpen={onOpen} {...props} />,
   )
   return { ...view, onOpen }
 }
@@ -133,15 +155,11 @@ describe('Hall3D overlay', () => {
 })
 
 describe('Hall3D glides', () => {
-  it('glides to a wing, then opens it', () => {
+  it('opens a wing at once: its panel leaves the scene in view while the camera travels', () => {
     vi.useFakeTimers()
     const { onOpen } = renderHall()
     const link = overlay().getByRole('link', { name: 'Espace' })
     fireEvent.click(link)
-    expect(camera()).toBe('wing:espace')
-    act(() => vi.advanceTimersByTime(GLIDE_MS - 1))
-    expect(onOpen).not.toHaveBeenCalled()
-    act(() => vi.advanceTimersByTime(1))
     expect(onOpen).toHaveBeenCalledExactlyOnceWith({ kind: 'wing', room: 'espace' }, link)
   })
 
@@ -154,12 +172,9 @@ describe('Hall3D glides', () => {
     expect(camera()).toBe('')
   })
 
-  it('glides to a highlight pedestal, then opens the exhibit', () => {
-    vi.useFakeTimers()
+  it('opens a highlight at once', () => {
     const { onOpen } = renderHall()
     fireEvent.click(overlay().getByRole('link', { name: /Titre giec/ }))
-    expect(camera()).toBe('highlight:climat')
-    act(() => vi.advanceTimersByTime(GLIDE_MS))
     expect(onOpen).toHaveBeenCalledExactlyOnceWith(
       { kind: 'highlight', room: 'climat', exhibitId: 'giec' },
       overlay().getByRole('link', { name: /Titre giec/ }),
@@ -177,11 +192,9 @@ describe('Hall3D glides', () => {
     expect(onOpen).toHaveBeenCalledExactlyOnceWith({ kind: 'defi', id: 'terminal' }, button)
   })
 
-  it('a click in the scene goes through the same glide, handing back the overlay control', () => {
-    vi.useFakeTimers()
+  it('a click in the scene hands back the overlay control', () => {
     const { onOpen } = renderHall()
     fireEvent.click(document.querySelector('[data-target="wing:societe"]')!)
-    act(() => vi.advanceTimersByTime(GLIDE_MS))
     expect(onOpen).toHaveBeenCalledExactlyOnceWith({ kind: 'wing', room: 'societe' }, overlay().getByRole('link', { name: 'Société' }))
   })
 
@@ -193,6 +206,7 @@ describe('Hall3D glides', () => {
     fireEvent.click(overlay().getByRole('link', { name: 'Climat' }))
     act(() => vi.advanceTimersByTime(GLIDE_MS))
     expect(onOpen).toHaveBeenCalledExactlyOnceWith({ kind: 'wing', room: 'climat' }, overlay().getByRole('link', { name: 'Climat' }))
+    expect(camera()).toBe('')
   })
 
   it('cuts straight through with reduced motion', () => {
@@ -209,7 +223,7 @@ describe('Hall3D glides', () => {
   it('does not open anything if unmounted mid-glide', () => {
     vi.useFakeTimers()
     const { onOpen, unmount } = renderHall()
-    fireEvent.click(overlay().getByRole('link', { name: 'Espace' }))
+    fireEvent.click(overlay().getByRole('button', { name: 'Le terminal' }))
     unmount()
     vi.advanceTimersByTime(GLIDE_MS * 2)
     expect(onOpen).not.toHaveBeenCalled()
@@ -218,7 +232,7 @@ describe('Hall3D glides', () => {
   it('frames the focused target: the sentinel face for the guard', () => {
     const { rerender } = renderHall({ focused: { kind: 'defi', id: 'guard' } })
     expect(camera()).toBe('defi:guard')
-    rerender(<Hall3D defis={defis} wings={WINGS} highlights={HIGHLIGHTS} seen={new Set()} focused={null} onOpen={() => {}} />)
+    rerender(<Hall3D {...BASE} />)
     expect(camera()).toBe('')
   })
 })

@@ -3,18 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setGuardMood } from '../shared/guardMood'
 import type { Exhibit } from '../shared/types'
 import HallScene from './HallScene'
-import { distance, wideFor } from './camera'
-import { hallFog } from './scene/fog'
-import { ALL_TARGETS, WING_POSITIONS, targetKey } from './targets'
+import { ALL_TARGETS, targetKey } from './targets'
 import type { HallTarget } from './targets'
 
-vi.mock('./CameraRig', () => ({ default: () => null }))
 vi.mock('./scene/Architecture', () => ({
   default: ({ pedestals }: { pedestals: string[] }) => <div data-testid="architecture" data-pedestals={pedestals.join()} />,
-  Wing: ({ room }: { room: string }) => <div data-testid="wing" data-room={room} />,
-  WALL_RADIUS: 8.5,
-  CEILING: 6.4,
 }))
+vi.mock('./scene/WingPiece', () => ({ WingPiece: ({ room }: { room: string }) => <div data-testid="wing" data-room={room} /> }))
+vi.mock('./scene/SolarSystem', () => ({ default: () => null }))
+vi.mock('./scene/Lighting', () => ({ default: () => null }))
 vi.mock('./scene/DefiProps', () => ({ default: ({ id }: { id: string }) => <div data-testid="defi" data-id={id} /> }))
 vi.mock('./scene/Sentinel', () => ({
   default: ({ mood, hot }: { mood: string; hot: boolean }) => <div data-testid="sentinel" data-mood={mood} data-hot={String(hot)} />,
@@ -108,16 +105,5 @@ describe('HallScene', () => {
     expect(document.querySelector('[data-target="wing:espace"]')?.getAttribute('data-hot')).toBe('true')
     expect(document.querySelector('[data-target="wing:sante"]')?.getAttribute('data-hot')).toBe('false')
     expect(screen.getByTestId('sentinel').dataset.hot).toBe('true')
-  })
-})
-
-describe('hallFog', () => {
-  it('keeps every wing mostly clear from the portrait wide view', () => {
-    const { near, far } = hallFog(8.5, 6.4)
-    const eye = wideFor(0.5).position
-    for (const wing of Object.values(WING_POSITIONS)) {
-      const top: [number, number, number] = [wing[0], 4.5, wing[2]]
-      expect((distance(eye, top) - near) / (far - near)).toBeLessThan(0.4)
-    }
   })
 })

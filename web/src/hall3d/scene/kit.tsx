@@ -18,12 +18,20 @@ export const AMBER_DEEP = '#c9781f'
 export const FUTURE = '#5ee6e0'
 export const MEMORY = '#8a8f9c'
 
-export const SOLID = '#1a2336'
+/** Powder-coated graphite steel for stands, frames and fittings. */
+export const SOLID = '#2a2d33'
 export const MONO = '"JetBrains Mono", Consolas, monospace'
 export const DISPLAY = 'Archivo, "Helvetica Neue", Arial, sans-serif'
 
-export function Solid({ color = SOLID, rough = 0.85 }: { color?: string; rough?: number }) {
-  return <meshStandardMaterial color={color} roughness={rough} metalness={0.05} flatShading />
+export function Solid({ color = SOLID, rough = 0.5 }: { color?: string; rough?: number }) {
+  return <meshStandardMaterial color={color} roughness={rough} metalness={0.35} />
+}
+
+export const BRASS = '#c99a4b'
+export const TRAVERTINE = '#b9ab92'
+
+export function Brass({ rough = 0.32 }: { rough?: number }) {
+  return <meshPhysicalMaterial color={BRASS} metalness={1} roughness={rough} clearcoat={0.2} />
 }
 
 /** Emissive surface whose brightness follows its object's light level. */

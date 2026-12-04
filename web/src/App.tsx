@@ -5,6 +5,7 @@ import ExhibitPage from './museum/ExhibitPage'
 import RoomPage from './museum/RoomPage'
 import RoomsPage from './museum/RoomsPage'
 import Torch from './story/Torch'
+import TourPage from './tour/TourPage'
 import WakeUp from './story/WakeUp'
 
 export function AppRoutes() {
@@ -15,6 +16,7 @@ export function AppRoutes() {
       <Route path="/salle/:roomId" element={<RoomPage />} />
       <Route path="/expo/:exhibitId" element={<ExhibitPage />} />
       <Route path="/credits" element={<CreditsPage />} />
+      <Route path="/visite" element={<TourPage />} />
     </Routes>
   )
 }

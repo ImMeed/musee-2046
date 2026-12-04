@@ -1,6 +1,18 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { CanvasTexture, Light, Mesh, MeshStandardMaterial, SRGBColorSpace } from 'three'
+import {
+  CanvasTexture,
+  LinearMipmapLinearFilter,
+  Light,
+  Mesh,
+  MeshStandardMaterial,
+  OrthographicCamera,
+  PlaneGeometry,
+  SRGBColorSpace,
+  Scene,
+  ShaderMaterial,
+  WebGLRenderTarget,
+} from 'three'
 import type { Object3D } from 'three'
 import { damp } from '../camera'
 import { HALL_CENTRE } from '../targets'
@@ -67,4 +79,39 @@ export function useHotLevel(hot: boolean, reduced: boolean, apply: (level: numbe
 export function hash(n: number) {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453
   return s - Math.floor(s)
+}
+
+const BAKE_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+`
+
+/**
+ * Renders a full-screen fragment shader once into a texture. Procedural art costs one draw at load,
+ * not a per-pixel noise evaluation every frame.
+ */
+export function useBakedTexture(fragmentShader: string, w: number, h: number, uniforms: Record<string, { value: unknown }> = {}) {
+  const gl = useThree((s) => s.gl)
+  const target = useMemo(() => {
+    const rt = new WebGLRenderTarget(w, h, { generateMipmaps: true, minFilter: LinearMipmapLinearFilter })
+    rt.texture.colorSpace = SRGBColorSpace
+    rt.texture.anisotropy = 8
+    const material = new ShaderMaterial({ vertexShader: BAKE_VERT, fragmentShader, uniforms, depthTest: false })
+    const quad = new Mesh(new PlaneGeometry(2, 2), material)
+    const scene = new Scene()
+    scene.add(quad)
+    const previous = gl.getRenderTarget()
+    gl.setRenderTarget(rt)
+    gl.render(scene, new OrthographicCamera(-1, 1, 1, -1, 0, 1))
+    gl.setRenderTarget(previous)
+    material.dispose()
+    quad.geometry.dispose()
+    return rt
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gl, fragmentShader, w, h])
+  useEffect(() => () => target.dispose(), [target])
+  return target.texture
 }

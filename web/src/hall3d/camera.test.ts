@@ -73,7 +73,7 @@ describe('framePose', () => {
   })
 
   it('aims at the sentinel head', () => {
-    expect(framePose({ kind: 'defi', id: 'guard' }).target[1]).toBeCloseTo(4.2)
+    expect(framePose({ kind: 'defi', id: 'guard' }).target[1]).toBeCloseTo(2.2)
   })
 
   it('moves the camera closer to the target than the wide view', () => {

@@ -1,10 +1,14 @@
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { MouseEvent } from 'react'
+import type { MouseEvent, RefObject } from 'react'
+import { AgXToneMapping } from 'three'
+import ScrollRig from '../motion/ScrollRig'
+import type { PanelLayout } from '../tour/inspect'
 import type { DefiEntry } from '../defis/registry'
 import type { Exhibit, RoomId } from '../shared/types'
 import HallScene from './HallScene'
 import { GLIDE_MS, WIDE } from './camera'
+import { focusPose, hallPath, stopOf } from './hallPath'
 import { qualityFrom } from './quality'
 import { targetKey } from './targets'
 import type { HallDefiId, HallTarget, HallWing } from './targets'
@@ -18,8 +22,30 @@ interface Hall3DProps {
   seen: ReadonlySet<string>
   /** The target whose drawer is open: the camera frames it, and glides back to the wide view when it is null. */
   focused: HallTarget | null
-  /** Called once the camera has arrived; `el` is the overlay control standing for the target. */
+  /** Called once the camera has arrived (at once for wings and highlights); `el` is the overlay control. */
   onOpen: (t: HallTarget, el: HTMLElement | null) => void
+  /** Page scroll 0..1: the camera walks the hall with it. */
+  scroll: RefObject<number>
+  /** Where the page shows its information panel, so the inspected object is framed beside it. */
+  layout: PanelLayout
+  /** Element receiving pointer events for the canvas, when page content is layered over it. */
+  eventSource?: RefObject<HTMLElement | null>
+  parallax: boolean
+}
+
+interface HallRigProps {
+  scroll: RefObject<number>
+  target: HallTarget | null
+  layout: PanelLayout
+  reduced: boolean
+  parallax: boolean
+}
+
+function HallRig({ scroll, target, layout, reduced, parallax }: HallRigProps) {
+  const aspect = useThree((s) => s.size.width / s.size.height)
+  const path = useMemo(() => hallPath(aspect), [aspect])
+  const focus = useMemo(() => (target ? { pose: focusPose(target, layout, aspect), stop: stopOf(target) } : null), [target, layout, aspect])
+  return <ScrollRig path={path} scroll={scroll} focus={focus} reduced={reduced} parallax={parallax} />
 }
 
 interface Control {
@@ -55,7 +81,18 @@ const isPlainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlK
 const CONTROL =
   'sr-only border border-amber bg-night-2 px-3 py-1.5 font-mono text-xs tracking-[0.2em] text-amber uppercase shadow-[0_0_24px_rgb(255_179_71/0.25)] focus:not-sr-only focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber'
 
-export default function Hall3D({ defis, wings, highlights, seen, focused, onOpen }: Hall3DProps) {
+export default function Hall3D({
+  defis,
+  wings,
+  highlights,
+  seen,
+  focused,
+  onOpen,
+  scroll,
+  layout,
+  eventSource,
+  parallax,
+}: Hall3DProps) {
   const [hovered, setHovered] = useState<string | null>(null)
   const [pending, setPending] = useState<HallTarget | null>(null)
   const focusedKey = focused && targetKey(focused)
@@ -79,7 +116,9 @@ export default function Hall3D({ defis, wings, highlights, seen, focused, onOpen
       window.clearTimeout(timer.current)
       const key = targetKey(t)
       const el = controls.current.get(key) ?? null
-      if (reduced || key === focusedKey) {
+      // Panels for wings and highlights leave the scene in view, so they open while the camera travels.
+      if (reduced || key === focusedKey || t.kind !== 'defi') {
+        setPending(null)
         onOpen(t, el)
         return
       }
@@ -152,12 +191,18 @@ export default function Hall3D({ defis, wings, highlights, seen, focused, onOpen
   }
 
   return (
-    <div className="absolute inset-0 bg-night" style={{ cursor: hovered ? 'pointer' : 'default' }}>
+    <div className="absolute inset-0 bg-[#03050b]" style={{ cursor: hovered ? 'pointer' : 'default' }}>
       <div aria-hidden="true" className="absolute inset-0">
         <Canvas
+          eventSource={eventSource as RefObject<HTMLElement> | undefined}
+          eventPrefix={eventSource ? 'client' : 'offset'}
           frameloop={reduced ? 'demand' : 'always'}
           dpr={[1, 1.75]}
-          camera={{ position: WIDE.position, fov: 42, near: 0.1, far: 40 }}
+          camera={{ position: WIDE.position, fov: 42, near: 0.1, far: 220 }}
+          onCreated={({ gl }) => {
+            gl.toneMapping = AgXToneMapping
+            gl.toneMappingExposure = 1.1
+          }}
         >
           <HallScene
             targets={sceneTargets}
@@ -169,12 +214,12 @@ export default function Hall3D({ defis, wings, highlights, seen, focused, onOpen
             quality={quality}
             onHover={setHovered}
             onSelect={select}
+            rig={<HallRig scroll={scroll} target={pending ?? focused} layout={layout} reduced={reduced} parallax={parallax} />}
           />
           {measuring && <QualityProbe onDecide={decide} />}
         </Canvas>
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgb(10_15_28/0.8)_100%)]" />
         {caption && !focused && (
-          <p className="pointer-events-none absolute inset-x-0 bottom-28 text-center font-mono text-xs tracking-[0.3em] text-amber uppercase [text-shadow:0_0_12px_rgb(255_179_71/0.6)]">
+          <p className="pointer-events-none absolute inset-x-0 top-20 text-center font-mono text-xs tracking-[0.3em] text-amber uppercase [text-shadow:0_0_12px_rgb(255_179_71/0.6)]">
             {caption}
           </p>
         )}

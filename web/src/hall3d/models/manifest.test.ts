@@ -39,6 +39,15 @@ describe('parseManifest', () => {
     expect([...entries.keys()]).toEqual(['highlight:james-webb-lance', 'texture:floor'])
   })
 
+  it('accepts image slots and rejects an unnamed one', () => {
+    const { entries, rejected } = parseManifest([
+      { ...valid, slot: 'image:premiere-image-trou-noir' },
+      { ...valid, slot: 'image:' },
+    ])
+    expect([...entries.keys()]).toEqual(['image:premiere-image-trou-noir'])
+    expect(rejected).toHaveLength(1)
+  })
+
   it('accepts NASA media-guideline models', () => {
     const { entries } = parseManifest([{ ...valid, slot: 'highlight:curiosity-rover-mars', licence: 'NASA-media' }])
     expect(entries.size).toBe(1)
