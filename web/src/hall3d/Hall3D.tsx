@@ -10,6 +10,8 @@ import HallScene from './HallScene'
 import { GLIDE_MS, WIDE } from './camera'
 import { focusPose, hallPath, stopOf } from './hallPath'
 import { qualityFrom } from './quality'
+import { SOLAR_VIEW_POSE } from './scene/solarOrbits'
+import { VISIT_KEY } from './scene/VisitPlus'
 import { targetKey } from './targets'
 import type { HallDefiId, HallTarget, HallWing } from './targets'
 
@@ -24,6 +26,10 @@ interface Hall3DProps {
   focused: HallTarget | null
   /** Called once the camera has arrived (at once for wings and highlights); `el` is the overlay control. */
   onOpen: (t: HallTarget, el: HTMLElement | null) => void
+  /** Navigates to the guided exhibition route when the 3D `+` sculpture is clicked. */
+  onVisit?: () => void
+  /** Raises the camera above the hall to frame the Solar System full-screen. */
+  skyView?: boolean
   /** Page scroll 0..1: the camera walks the hall with it. */
   scroll: RefObject<number>
   /** Where the page shows its information panel, so the inspected object is framed beside it. */
@@ -36,15 +42,24 @@ interface Hall3DProps {
 interface HallRigProps {
   scroll: RefObject<number>
   target: HallTarget | null
+  skyView: boolean
   layout: PanelLayout
   reduced: boolean
   parallax: boolean
 }
 
-function HallRig({ scroll, target, layout, reduced, parallax }: HallRigProps) {
+function HallRig({ scroll, target, skyView, layout, reduced, parallax }: HallRigProps) {
   const aspect = useThree((s) => s.size.width / s.size.height)
   const path = useMemo(() => hallPath(aspect), [aspect])
-  const focus = useMemo(() => (target ? { pose: focusPose(target, layout, aspect), stop: stopOf(target) } : null), [target, layout, aspect])
+  const focus = useMemo(
+    () =>
+      target
+        ? { pose: focusPose(target, layout, aspect), stop: stopOf(target) }
+        : skyView
+          ? { pose: SOLAR_VIEW_POSE, stop: null }
+          : null,
+    [target, skyView, layout, aspect],
+  )
   return <ScrollRig path={path} scroll={scroll} focus={focus} reduced={reduced} parallax={parallax} />
 }
 
@@ -88,6 +103,8 @@ export default function Hall3D({
   seen,
   focused,
   onOpen,
+  onVisit,
+  skyView = false,
   scroll,
   layout,
   eventSource,
@@ -156,7 +173,10 @@ export default function Hall3D({
   const defiControls: Control[] = hallDefis.map((d) => ({ target: { kind: 'defi', id: d.id }, label: d.label }))
 
   const lit = hovered ?? (pending && targetKey(pending))
-  const caption = [...wingControls, ...highlightControls, ...defiControls].find((c) => targetKey(c.target) === lit)?.label
+  const caption =
+    lit === VISIT_KEY
+      ? "Visiter l'exposition"
+      : [...wingControls, ...highlightControls, ...defiControls].find((c) => targetKey(c.target) === lit)?.label
 
   const register = (key: string) => (el: HTMLElement | null) => {
     if (el) controls.current.set(key, el)
@@ -214,7 +234,8 @@ export default function Hall3D({
             quality={quality}
             onHover={setHovered}
             onSelect={select}
-            rig={<HallRig scroll={scroll} target={pending ?? focused} layout={layout} reduced={reduced} parallax={parallax} />}
+            onVisit={onVisit}
+            rig={<HallRig scroll={scroll} target={pending ?? focused} skyView={skyView} layout={layout} reduced={reduced} parallax={parallax} />}
           />
           {measuring && <QualityProbe onDecide={decide} />}
         </Canvas>

@@ -20,7 +20,10 @@ test('dims the room by default and never covers pointer events', () => {
   const overlay = screen.getByTestId('torch-overlay')
   expect(overlay.className).toContain('pointer-events-none')
   expect(overlay.className).toContain('bg-night/55')
-  expect(screen.getByRole('button', { name: 'Allumer la lumière' }).getAttribute('aria-pressed')).toBe('false')
+  const button = screen.getByRole('button', { name: 'Allumer la lumière' })
+  expect(button.getAttribute('aria-pressed')).toBe('false')
+  expect(button.className).toContain('right-6')
+  expect(button.className).not.toContain('left-4')
 })
 
 test('the toggle switches aria-pressed, removes the overlay and persists', () => {

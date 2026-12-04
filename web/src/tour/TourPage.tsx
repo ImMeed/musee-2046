@@ -138,7 +138,7 @@ function InfoPanel({ exhibit, credit, bottom, onClose }: PanelProps) {
 function Tour2D({ exhibits, images }: { exhibits: Map<string, Exhibit>; images: Map<string, string> }) {
   return (
     <main className="mx-auto max-w-3xl px-5 py-16">
-      <p className="micro mb-3 text-future">Galerie Espace · Vue 2D</p>
+      <p className="micro mb-3 text-future">Galerie Espace</p>
       <h1 className="font-display text-5xl font-bold">Musée 2046</h1>
       <ol className="mt-12 flex flex-col gap-14">
         {TOUR_EXHIBITS.map((t) => {
@@ -281,12 +281,6 @@ export default function TourPage() {
       <nav aria-label="Visite" className="fixed top-0 right-0 z-20 flex gap-2 p-4 sm:p-6">
         <Link to="/" className={`border border-white/15 bg-[#0d1014]/70 px-3 py-1.5 font-mono text-xs tracking-[0.18em] text-bone uppercase backdrop-blur ${focusRing}`}>
           Hall
-        </Link>
-        <Link
-          to="/salle/espace"
-          className={`border border-white/15 bg-[#0d1014]/70 px-3 py-1.5 font-mono text-xs tracking-[0.18em] text-bone uppercase backdrop-blur ${focusRing}`}
-        >
-          Vue 2D
         </Link>
       </nav>
 

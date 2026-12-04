@@ -11,6 +11,12 @@ vi.mock('./scene/Architecture', () => ({
 }))
 vi.mock('./scene/WingPiece', () => ({ WingPiece: ({ room }: { room: string }) => <div data-testid="wing" data-room={room} /> }))
 vi.mock('./scene/SolarSystem', () => ({ default: () => null }))
+vi.mock('./scene/VisitPlus', () => ({
+  VISIT_KEY: 'visit:tour',
+  default: ({ hot, onVisit }: { hot: boolean; onVisit?: () => void }) => (
+    <div data-testid="visit-plus" data-hot={String(hot)} onClick={() => onVisit?.()} />
+  ),
+}))
 vi.mock('./scene/Lighting', () => ({ default: () => null }))
 vi.mock('./scene/DefiProps', () => ({ default: ({ id }: { id: string }) => <div data-testid="defi" data-id={id} /> }))
 vi.mock('./scene/Sentinel', () => ({
@@ -105,5 +111,14 @@ describe('HallScene', () => {
     expect(document.querySelector('[data-target="wing:espace"]')?.getAttribute('data-hot')).toBe('true')
     expect(document.querySelector('[data-target="wing:sante"]')?.getAttribute('data-hot')).toBe('false')
     expect(screen.getByTestId('sentinel').dataset.hot).toBe('true')
+  })
+
+  it('renders VisitPlus, lights it on active hover, and fires onVisit on click', () => {
+    const onVisit = vi.fn()
+    renderScene({ active: 'visit:tour', onVisit })
+    const plus = screen.getByTestId('visit-plus')
+    expect(plus.dataset.hot).toBe('true')
+    plus.click()
+    expect(onVisit).toHaveBeenCalledOnce()
   })
 })
