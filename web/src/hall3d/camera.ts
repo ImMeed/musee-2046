@@ -61,9 +61,14 @@ const WIDE_MIN_BACK = 10
 const WIDE_MAX_BACK = 40
 const WIDE_STEP = 0.25
 const WIDE_MARGIN = 0.92
+/**
+ * Sideways step per unit pulled back: the sentinel at the centre would otherwise hide the wing straight ahead.
+ * Balanced so the two arches it sits between both stay mostly visible; clearing one fully hides the other.
+ */
+const WIDE_SWING = 0.32
 
 const widePose = (back: number): Pose => ({
-  position: [HALL_CENTRE[0], WIDE_EYE, HALL_CENTRE[2] + back],
+  position: [HALL_CENTRE[0] + back * WIDE_SWING, WIDE_EYE, HALL_CENTRE[2] + back],
   target: WIDE_LOOK,
 })
 

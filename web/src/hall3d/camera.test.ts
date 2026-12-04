@@ -16,7 +16,8 @@ import {
   wideFor,
 } from './camera'
 import type { Pose, Vec3 } from './camera'
-import { ALL_TARGETS, HALL_CENTRE, positionOf, targetKey } from './targets'
+import { ROOM_IDS } from '../shared/types'
+import { ALL_TARGETS, HALL_CENTRE, WING_POSITIONS, positionOf, targetKey } from './targets'
 import type { HallTarget } from './targets'
 
 describe('easeGlide', () => {
@@ -139,6 +140,68 @@ describe('wideFor', () => {
         expect(inFrustum(pose, fovFor(aspect), aspect, at), `${targetKey(t)} @ ${aspect}`).toBe(true)
         expect(inFrustum(pose, fovFor(aspect), aspect, raised), `${targetKey(t)} raised @ ${aspect}`).toBe(true)
       }
+    }
+  })
+})
+
+/** Horizontal screen extent (tangent units) of an upright object of half-width `hw` standing at `p`. */
+function screenSpan(pose: Pose, p: Vec3, hw: number): [number, number] {
+  const f: Vec3 = [pose.target[0] - pose.position[0], pose.target[1] - pose.position[1], pose.target[2] - pose.position[2]]
+  const fl = Math.hypot(...f)
+  const rl = Math.hypot(f[0], f[2])
+  const rel: Vec3 = [p[0] - pose.position[0], p[1] - pose.position[1], p[2] - pose.position[2]]
+  const depth = (rel[0] * f[0] + rel[1] * f[1] + rel[2] * f[2]) / fl
+  const x = (rel[0] * -f[2] + rel[2] * f[0]) / rl / depth
+  return [x - hw / depth, x + hw / depth]
+}
+
+const SENTINEL_HALF_WIDTH = 1.2
+const ARCH_HALF_WIDTH = 1.3
+/** Arches stand half a unit behind their wing position, away from the centre. */
+function archOf(room: keyof typeof WING_POSITIONS): Vec3 {
+  const [x, , z] = WING_POSITIONS[room]
+  const dx = x - HALL_CENTRE[0]
+  const dz = z - HALL_CENTRE[2]
+  const k = 1 + 0.5 / Math.hypot(dx, dz)
+  return [HALL_CENTRE[0] + dx * k, 2, HALL_CENTRE[2] + dz * k]
+}
+
+/** Share of an arch's on-screen width not covered by the sentinel. */
+function archVisible(pose: Pose, room: keyof typeof WING_POSITIONS) {
+  const s = screenSpan(pose, [HALL_CENTRE[0], 2.9, HALL_CENTRE[2]], SENTINEL_HALF_WIDTH)
+  const a = screenSpan(pose, archOf(room), ARCH_HALF_WIDTH)
+  const covered = Math.max(0, Math.min(s[1], a[1]) - Math.max(s[0], a[0]))
+  return 1 - covered / (a[1] - a[0])
+}
+
+describe('wide view and the sentinel', () => {
+  it('swings sideways so the sentinel no longer lines up with the numérique arch', () => {
+    for (const aspect of [16 / 9, 0.5]) {
+      const pose = wideFor(aspect)
+      const s = screenSpan(pose, [HALL_CENTRE[0], 2.9, HALL_CENTRE[2]], SENTINEL_HALF_WIDTH)
+      const a = screenSpan(pose, archOf('numerique'), ARCH_HALF_WIDTH)
+      const separation = Math.abs((s[0] + s[1]) / 2 - (a[0] + a[1]) / 2)
+      expect(separation, `centres @ ${aspect}`).toBeGreaterThan(SENTINEL_HALF_WIDTH / distance(pose.position, HALL_CENTRE))
+      expect(pose.target[0], `still looks down the hall @ ${aspect}`).toBe(HALL_CENTRE[0])
+    }
+  })
+
+  it('leaves at least half of every arch visible, the rest fully clear', () => {
+    for (const aspect of [16 / 9, 0.75, 0.5]) {
+      const pose = wideFor(aspect)
+      for (const room of ROOM_IDS) {
+        const min = room === 'numerique' || room === 'espace' ? 0.5 : 1
+        expect(archVisible(pose, room), `${room} @ ${aspect}`).toBeGreaterThanOrEqual(min)
+      }
+    }
+  })
+
+  it('stays inside the hall, clear of the side walls', () => {
+    const sideWall = 8.5 * Math.sin((110 * Math.PI) / 180)
+    for (const aspect of [16 / 9, 0.75, 0.5]) {
+      const [x, , z] = wideFor(aspect).position
+      expect(Math.abs(x)).toBeLessThan(sideWall - 1.5)
+      expect(z).toBeLessThan(16)
     }
   })
 })

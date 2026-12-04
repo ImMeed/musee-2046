@@ -1,12 +1,16 @@
-import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { defis } from '../defis/registry'
 import type { DefiId } from '../defis/registry'
+import { pickHighlights } from '../hall3d/highlights'
+import type { HallTarget } from '../hall3d/targets'
 import { hasWebGL } from '../hall3d/webgl'
+import { useMuseum } from '../shared/museum'
 import DefiDrawer from './DefiDrawer'
 import DefisMenu from './DefisMenu'
-import Hotspot from './Hotspot'
+import Hall2D from './Hall2D'
+import { hallWings } from './wings'
 
 const Hall3D = lazy(() => import('../hall3d/Hall3D'))
 
@@ -43,22 +47,48 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
 
 export default function Hall() {
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const { rooms, exhibits, votes, seen } = useMuseum()
   const root = useRef<HTMLDivElement>(null)
   const active = defis.find((d) => d.id === params.get('defi')) ?? null
   const activeId = active?.id ?? null
   const previous = useRef<DefiId | null>(null)
+  const opener = useRef<HTMLElement | null>(null)
   const [webgl] = useState(hasWebGL)
   const [prefers2d, setPrefers2d] = useState(readPrefers2d)
   const show3d = webgl && !prefers2d
 
+  const wings = useMemo(() => hallWings(rooms), [rooms])
+  const highlights = useMemo(() => pickHighlights(rooms, exhibits, votes), [rooms, exhibits, votes])
+  const focused = useMemo<HallTarget | null>(
+    () => (activeId && activeId !== 'musee' ? { kind: 'defi', id: activeId } : null),
+    [activeId],
+  )
+
   useEffect(() => {
-    if (previous.current && !activeId) {
-      root.current?.querySelector<HTMLElement>(`[data-defi="${previous.current}"]`)?.focus()
+    const closed = previous.current
+    if (closed && !activeId) {
+      const el =
+        (opener.current?.isConnected ? opener.current : null) ??
+        root.current?.querySelector<HTMLElement>(`[data-defi="${closed}"]`) ??
+        root.current?.querySelector<HTMLElement>(`a[href="/?defi=${closed}"]`)
+      el?.focus()
+      opener.current = null
     }
     previous.current = activeId
   }, [activeId])
 
-  const open = useCallback((id: DefiId) => setParams({ defi: id }), [setParams])
+  const open = useCallback(
+    (t: HallTarget, el: HTMLElement | null) => {
+      if (t.kind === 'defi') {
+        opener.current = el
+        setParams({ defi: t.id })
+      } else {
+        navigate(t.kind === 'wing' ? `/salle/${t.room}` : `/expo/${t.exhibitId}`)
+      }
+    },
+    [setParams, navigate],
+  )
   const close = useCallback(() => setParams({}), [setParams])
 
   const toggleView = () => {
@@ -66,13 +96,7 @@ export default function Hall() {
     setPrefers2d(!prefers2d)
   }
 
-  const hall2d = (
-    <div className="hall-bg absolute inset-0">
-      {defis.map((defi) => (
-        <Hotspot key={defi.id} defi={defi} onOpen={open} />
-      ))}
-    </div>
-  )
+  const hall2d = <Hall2D defis={defis} wings={wings} highlights={highlights} seen={seen} onOpen={open} />
 
   return (
     <div ref={root} className="relative min-h-screen overflow-hidden bg-night text-bone">
@@ -86,7 +110,7 @@ export default function Hall() {
                 </p>
               }
             >
-              <Hall3D defis={defis} focused={activeId} onOpen={open} />
+              <Hall3D defis={defis} wings={wings} highlights={highlights} seen={seen} focused={focused} onOpen={open} />
             </Suspense>
           </Fallback>
         ) : (

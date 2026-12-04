@@ -11,6 +11,11 @@ export type HallTarget =
   | { kind: 'wing'; room: RoomId }
   | { kind: 'highlight'; room: RoomId; exhibitId: string }
 
+export interface HallWing {
+  room: RoomId
+  title: string
+}
+
 export function targetKey(t: HallTarget): string {
   return t.kind === 'defi' ? `defi:${t.id}` : `${t.kind}:${t.room}`
 }
