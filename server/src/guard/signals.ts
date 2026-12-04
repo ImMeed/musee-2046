@@ -1,6 +1,6 @@
 // Cheap, deterministic clues (a few regexes over <= 8 short answers: well under 1 ms CPU).
 // They complement the LLM counsel: the LLM reads meaning, this reads the keyboard and the typography.
-import type { Signal, Telemetry } from "./types";
+import type { Signal, Telemetry } from "./types.ts";
 
 const AI_FORMULAS: [RegExp, string][] = [
   [/\ben tant qu['’](ia|intelligence artificielle|mod[eè]le|assistant)/i, "« en tant qu'IA »"],

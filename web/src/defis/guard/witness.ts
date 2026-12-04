@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
-import type { Telemetry } from './types'
+import type { Telemetry } from './api'
 
 export type Tremor = { t: number; kind: 'key' | 'paste' | 'erase'; size: number }
 
@@ -30,7 +30,7 @@ const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)]
 /** Watches the answer box like a polygraph: how much was typed, pasted, erased, and how fast. */
 export function useWitness(armed: boolean) {
   const tremors = useRef<Tremor[]>([])
-  const stats = useRef({ shownAt: performance.now(), firstKeyAt: 0, typed: 0, pasted: 0, deleted: 0 })
+  const stats = useRef({ shownAt: 0, firstKeyAt: 0, typed: 0, pasted: 0, deleted: 0 })  // shownAt is set by reset(), which the panel calls on every new question.
   const said = useRef(new Set<string>())
   const [aside, setAside] = useState<{ id: number; text: string; kind: keyof typeof LINES } | null>(null)
   const [live, setLive] = useState({ typed: 0, pasted: 0, deleted: 0, speed: 0 })

@@ -1,4 +1,5 @@
-import { useEffect, useRef, type MutableRefObject } from 'react'
+import { useEffect, useRef } from 'react'
+import type { RefObject } from 'react'
 import type { Tremor } from './witness'
 
 const WINDOW_MS = 9000
@@ -7,7 +8,7 @@ const COLORS = { key: '#b9b4a8', paste: '#ffb347', erase: '#5ee6e0' }
 
 /** A scrolling polygraph trace of the visitor's keyboard. A paste is an earthquake. */
 export default function Seismograph({ tremors, live, aside }: {
-  tremors: MutableRefObject<Tremor[]>
+  tremors: RefObject<Tremor[]>
   live: { typed: number; pasted: number; deleted: number; speed: number }
   aside: { id: number; text: string; kind: string } | null
 }) {
@@ -17,7 +18,7 @@ export default function Seismograph({ tremors, live, aside }: {
     const el = canvas.current
     const ctx = el?.getContext('2d')
     if (!el || !ctx) return
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0
     const draw = () => {
       const ratio = window.devicePixelRatio || 1

@@ -1,6 +1,6 @@
 // Traps whose outcome the server checks itself. The language model writes the questions,
 // but it never decides whether a trap worked: it miscounts letters and misreads corrections.
-import type { Signal } from "./types";
+import type { Signal } from "./types.ts";
 
 export type Trap =
   | { kind: "premise"; planted: string; truth: string }

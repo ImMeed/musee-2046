@@ -1,15 +1,16 @@
 # Demo script (≤ 2 minutes)
 
-**0–15s:** Show the Musée 2046 title and explain that an eccentric guard suspects the visitor has come back from the future.
+**0–15 s:** The 3D hall. Click the guard statue in the centre: the défi drawer opens on "Le gardien".
 
-**15–30s:** Start the interrogation. Let the opening question and NULL's line breathe.
+**15–30 s:** "Commencer l'interrogatoire". A random opening question appears instantly. Type an answer and press Enter.
 
-**30–65s:** Cut across selected answers and adaptive questions from a complete, pre-run session. Keep a visible elapsed-time cue or label the sequence “selected moments” so the seven-round exchange is not presented as instantaneous.
+**30–70 s:** Cut across selected rounds of a full, pre-run session, labelled "selected moments". Show:
+- the "Sapling XX %" tag under each answer and the score meter moving;
+- the false-premise trap and the absurd rule ("exactement cinq mots, sans la lettre « a »");
+- a Ctrl+V: the seismograph spikes, the guard mutters, a record-scratch plays.
 
-**65–90s:** Show the prosecutor and defender panel updating from the same answers; point to a grounded quote and the counter-explanation.
+**70–100 s:** The final report: verdict (IA / Humain / Indécis), punchline, reasons, Sapling average, the guard's observations "hors score", and "Mon doute". The statue's visor in the hall takes the verdict colour.
 
-**90–110s:** Show the final dossier, suspicion heuristic, uncertainty statement, and inconclusive option.
+**100–120 s:** Run it once with an AI's answers pasted in (verdict IA) to contrast with the human run. Close on the uncertainty line: a deduction game, not a proof.
 
-**110–120s:** Close on “Agent NULL — Le Paradoxe Humain” and explain that this is an interactive debate about AI detection's limits, not an authorship proof.
-
-No recording has been produced. For capture, start backend and frontend per README, use a configured Groq key, record a complete run, then edit selected moments into a two-minute cut. Add captions and retain the uncertainty notice in the verdict shot.
+Capture: `npm run build` in `web/`, `npx wrangler dev` in `server/` with `GROQ_API_KEY` and `SAPLING_API_KEY` in `server/.dev.vars`. Keep the uncertainty notice visible in the verdict shot.
