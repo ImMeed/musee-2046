@@ -46,7 +46,7 @@ interface StopCardProps {
 }
 
 function StopCard({ stop, index, title, highlight, faded, onInspect }: StopCardProps) {
-  const card = `max-w-sm border border-white/10 bg-[#0d1014]/80 p-5 backdrop-blur-md transition-opacity duration-300 motion-reduce:transition-none ${
+  const card = `glass max-w-sm p-5 transition-opacity duration-300 motion-reduce:transition-none ${
     faded ? 'pointer-events-none opacity-0' : 'pointer-events-auto'
   }`
   return (
@@ -58,7 +58,7 @@ function StopCard({ stop, index, title, highlight, faded, onInspect }: StopCardP
       {stop === 'entrance' ? (
         <div className={card}>
           <p className="micro mb-2 text-future">Hall · 2046</p>
-          <h1 id={`hall-stop-${stop}`} className="font-display text-4xl leading-none font-bold tracking-tight sm:text-5xl">
+          <h1 id={`hall-stop-${stop}`} className="font-future text-3xl leading-none font-bold tracking-wide uppercase sm:text-4xl">
             Musée 2046
           </h1>
           <p className="mt-3 text-bone-dim">Vos souvenirs du futur s'effacent. Cinq ailes, cinq œuvres pour les retrouver.</p>
@@ -69,7 +69,7 @@ function StopCard({ stop, index, title, highlight, faded, onInspect }: StopCardP
           <p className="micro mb-2 text-future">
             Aile {index} / {HALL_STOPS.length - 1} · {WING_PIECES[stop].label}
           </p>
-          <h2 id={`hall-stop-${stop}`} className="font-display text-2xl leading-snug font-bold sm:text-3xl">
+          <h2 id={`hall-stop-${stop}`} className="font-future text-xl leading-snug font-semibold tracking-wide sm:text-2xl">
             {title}
           </h2>
           <p className="mt-1 text-bone-dim italic">{WING_PIECES[stop].name}</p>
@@ -114,7 +114,7 @@ function StopRail({ current, titles, reduced }: { current: number; titles: Recor
                 className={`group flex items-center justify-end gap-3 ${focusRing}`}
               >
                 <span
-                  className={`micro rounded bg-[#0d1014]/80 px-2 py-1 transition-opacity ${
+                  className={`glass micro rounded-md px-2 py-1 transition-opacity ${
                     here ? 'text-bone opacity-100' : 'text-bone-dim opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
                   }`}
                 >
@@ -310,7 +310,7 @@ export default function HallTour({ defis, wings, highlights, seen, defi, reduced
         </main>
       </div>
 
-      <p className="micro pointer-events-none fixed top-16 left-4 z-20 bg-[#0d1014]/70 px-3 py-1.5 text-bone-dim backdrop-blur sm:left-8">
+      <p className="glass micro pointer-events-none fixed top-16 left-4 z-20 rounded-md px-3 py-1.5 text-bone-dim sm:left-8">
         Musée 2046 <span aria-hidden="true">·</span>{' '}
         <span className="text-bone">{current === 0 ? 'Entrée' : titles[HALL_STOPS[current] as RoomId]}</span>
       </p>

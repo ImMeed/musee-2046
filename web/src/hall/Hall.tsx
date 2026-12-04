@@ -104,7 +104,7 @@ export default function Hall() {
       type="button"
       aria-pressed={prefers2d}
       onClick={toggleView}
-      className="lit fixed top-6 right-6 z-20 border border-night-3 bg-night-2/80 px-3 py-1.5 font-mono text-xs tracking-[0.2em] text-bone-dim uppercase"
+      className="glass lit fixed top-6 right-6 z-20 rounded-md px-3 py-1.5 font-mono text-xs tracking-[0.2em] text-bone-dim uppercase"
     >
       Vue 2D
     </button>
