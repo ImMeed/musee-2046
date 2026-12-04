@@ -1,0 +1,419 @@
+{
+  "rooms": [
+    {
+      "id": "sante",
+      "title": "Santé",
+      "theme": "Soigner, prévenir, vivre plus longtemps et mieux.",
+      "order": 1
+    },
+    {
+      "id": "espace",
+      "title": "Espace",
+      "theme": "Regarder plus loin, voyager au-delà de la Terre.",
+      "order": 2
+    },
+    {
+      "id": "numerique",
+      "title": "Numérique",
+      "theme": "Des machines dans nos poches, des réseaux dans nos vies.",
+      "order": 3
+    },
+    {
+      "id": "climat",
+      "title": "Climat",
+      "theme": "Comprendre le réchauffement et agir ensemble.",
+      "order": 4
+    },
+    {
+      "id": "societe",
+      "title": "Société",
+      "theme": "Droits, libertés et évolutions de nos façons de vivre.",
+      "order": 5
+    }
+  ],
+  "exhibits": [
+    {
+      "id": "vaccins-arnm-covid-19",
+      "title": "Les vaccins à ARNm contre la Covid-19",
+      "year": 2020,
+      "room": "sante",
+      "kind": "real",
+      "summary": "Fin 2020, les premiers vaccins à ARN messager sont autorisés contre la Covid-19, moins d'un an après l'apparition du virus. Une technologie jusque-là jamais utilisée à grande échelle chez l'humain.",
+      "body": "Fin 2020, les vaccins de Pfizer-BioNTech puis de Moderna reçoivent leurs premières autorisations de mise sur le marché, quelques mois après le début des essais cliniques.\n\nLeur principe : transmettre à nos cellules une instruction temporaire, l'ARN messager, pour qu'elles fabriquent la protéine de pointe du virus et entraînent ainsi le système immunitaire.\n\nCette technologie, étudiée depuis des décennies, a ouvert la voie à de nouvelles pistes de vaccins et de traitements.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/Vaccin_%C3%A0_ARNm"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "james-webb-lance",
+      "title": "Lancement du télescope spatial James-Webb",
+      "year": 2021,
+      "room": "espace",
+      "kind": "real",
+      "summary": "Le 25 décembre 2021, le télescope spatial James-Webb est lancé par une fusée Ariane 5 depuis Kourou. Il observe l'Univers en infrarouge, au point de Lagrange L2.",
+      "body": "Le télescope spatial James-Webb (JWST) est le fruit d'une coopération entre la NASA, l'Agence spatiale européenne et l'agence spatiale canadienne.\n\nLancé le 25 décembre 2021 par une fusée Ariane 5 depuis la Guyane, il se place autour du point de Lagrange L2, à environ 1,5 million de kilomètres de la Terre.\n\nSon grand miroir segmenté et ses instruments infrarouges lui permettent d'observer les premières galaxies et l'atmosphère de planètes lointaines.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/T%C3%A9lescope_spatial_James-Webb"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "iphone-smartphone",
+      "title": "L'iPhone et l'ère du smartphone",
+      "year": 2007,
+      "room": "numerique",
+      "kind": "real",
+      "summary": "Présenté en janvier 2007 et commercialisé en juin aux États-Unis, l'iPhone popularise le téléphone intelligent à écran tactile et change notre rapport à Internet.",
+      "body": "Apple présente l'iPhone le 9 janvier 2007. Il réunit un téléphone, un lecteur de musique et un navigateur Internet dans un appareil à écran tactile multipoint.\n\nL'ouverture de l'App Store en 2008 transforme le téléphone en plateforme : navigation, photo, cartes, messageries et réseaux sociaux tiennent désormais dans la poche.\n\nD'autres constructeurs suivent, notamment avec Android, et le smartphone devient en une décennie l'objet numérique le plus répandu.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/IPhone"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "accord-de-paris",
+      "title": "L'Accord de Paris sur le climat",
+      "year": 2015,
+      "room": "climat",
+      "kind": "real",
+      "summary": "Le 12 décembre 2015, 195 délégations adoptent à Paris, lors de la COP21, un accord visant à limiter le réchauffement nettement sous 2 °C et à poursuivre l'effort vers 1,5 °C.",
+      "body": "L'Accord de Paris est adopté le 12 décembre 2015 à l'issue de la COP21, puis entre en vigueur le 4 novembre 2016.\n\nIl fixe l'objectif de contenir la hausse de la température moyenne mondiale nettement en dessous de 2 °C par rapport à l'ère préindustrielle, en poursuivant les efforts pour la limiter à 1,5 °C.\n\nChaque pays définit ses propres contributions et les révise régulièrement : l'accord repose sur l'engagement des États plus que sur la contrainte.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/Accord_de_Paris_sur_le_climat"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "mariage-pour-tous",
+      "title": "Le mariage pour tous en France",
+      "year": 2013,
+      "room": "societe",
+      "kind": "real",
+      "summary": "La loi du 17 mai 2013 ouvre le mariage et l'adoption aux couples de personnes de même sexe en France. Le premier mariage est célébré à Montpellier le 29 mai 2013.",
+      "body": "Adoptée après de longs débats parlementaires, la loi ouvrant le mariage aux couples de personnes de même sexe est promulguée le 17 mai 2013 après validation par le Conseil constitutionnel.\n\nLe premier mariage est célébré à Montpellier le 29 mai 2013.\n\nLa France devient ainsi l'un des pays qui reconnaissent l'égalité des couples devant le mariage.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/Loi_ouvrant_le_mariage_aux_couples_de_personnes_de_m%C3%AAme_sexe"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "crispr-cas9-ciseaux-genetiques",
+      "title": "CRISPR-Cas9, les ciseaux génétiques",
+      "year": 2012,
+      "room": "sante",
+      "kind": "real",
+      "summary": "En 2012, Emmanuelle Charpentier et Jennifer Doudna décrivent comment utiliser CRISPR-Cas9 pour couper l'ADN à un endroit choisi. Cette découverte leur vaut le prix Nobel de chimie en 2020.",
+      "body": "En 2012, une équipe réunissant Emmanuelle Charpentier et Jennifer Doudna montre qu'un système de défense des bactéries, CRISPR-Cas9, peut être programmé pour couper l'ADN à un endroit précis.\n\nL'outil est plus simple et moins coûteux que les techniques d'édition du génome antérieures. Il se répand rapidement dans les laboratoires du monde entier.\n\nLes deux chercheuses reçoivent le prix Nobel de chimie en 2020. Fin 2023, un premier traitement fondé sur CRISPR est autorisé au Royaume-Uni puis aux États-Unis contre la drépanocytose.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/CRISPR"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "vaccin-paludisme-rts-s",
+      "title": "Un premier vaccin contre le paludisme",
+      "year": 2021,
+      "room": "sante",
+      "kind": "real",
+      "summary": "En octobre 2021, l'OMS recommande le vaccin RTS,S pour les enfants des régions africaines à forte transmission : le premier vaccin autorisé contre un parasite chez l'humain.",
+      "body": "Le paludisme tue chaque année des centaines de milliers de personnes, surtout des enfants en Afrique subsaharienne. Le vaccin RTS,S, mis au point par le laboratoire GSK, a été étudié pendant des décennies.\n\nLe 6 octobre 2021, l'Organisation mondiale de la santé recommande son utilisation chez les enfants dans les zones où la transmission est modérée à forte.\n\nUn second vaccin, R21, est recommandé à son tour en 2023, ce qui élargit l'accès à la prévention.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/RTS,S"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "alphafold-structures-proteines",
+      "title": "AlphaFold prédit la forme des protéines",
+      "year": 2020,
+      "room": "sante",
+      "kind": "real",
+      "summary": "En 2020, le système d'intelligence artificielle AlphaFold de DeepMind atteint une précision inédite pour prédire la structure 3D des protéines. Ses créateurs reçoivent le prix Nobel de chimie en 2024.",
+      "body": "La forme d'une protéine détermine sa fonction. La retrouver à partir de la seule séquence d'acides aminés était l'un des grands défis de la biologie.\n\nEn novembre 2020, AlphaFold 2 s'impose à l'évaluation internationale CASP14 avec une précision proche de celle des mesures expérimentales. Une base de données publique de structures prédites est ouverte à partir de 2021.\n\nDemis Hassabis et John Jumper, de DeepMind, partagent le prix Nobel de chimie 2024 avec David Baker pour ces avancées.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/AlphaFold"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "vaccin-grippe-universel",
+      "title": "Un seul vaccin contre toutes les grippes",
+      "year": 2031,
+      "room": "sante",
+      "kind": "imagined",
+      "summary": "Un vaccin universel contre la grippe, valable plusieurs années, remplace les campagnes annuelles : les épidémies saisonnières ne saturent plus les hôpitaux.",
+      "body": "Après des années d'essais, un vaccin ciblant les parties du virus qui ne mutent presque pas protège contre la plupart des souches de grippe.\n\nUne injection tous les cinq ans suffit : plus besoin de deviner chaque printemps quelles souches circuleront l'hiver suivant.\n\nLes services d'urgences respirent en hiver, et les personnes fragiles voient enfin la saison grippale sans crainte.",
+      "sources": [],
+      "addedBy": "team"
+    },
+    {
+      "id": "depistage-sanguin-multicancer",
+      "title": "Un test sanguin dépiste les cancers très tôt",
+      "year": 2036,
+      "room": "sante",
+      "kind": "imagined",
+      "summary": "Une simple prise de sang, proposée lors du bilan de santé, détecte de nombreux cancers avant les symptômes. Le dépistage devient aussi banal qu'une mesure de la tension.",
+      "body": "En analysant de minuscules fragments d'ADN tumoral présents dans le sang, un test repère des dizaines de types de cancers à un stade très précoce.\n\nProposé à partir de 40 ans avec le bilan de santé habituel, il est remboursé et accessible partout, y compris dans les déserts médicaux grâce aux laboratoires mobiles.\n\nDétectés plus tôt, la plupart des cancers se soignent mieux, avec des traitements plus légers.",
+      "sources": [],
+      "addedBy": "team"
+    },
+    {
+      "id": "curiosity-rover-mars",
+      "title": "Curiosity se pose sur Mars",
+      "year": 2012,
+      "room": "espace",
+      "kind": "real",
+      "summary": "Le 6 août 2012, le rover Curiosity de la NASA se pose dans le cratère Gale sur Mars. Il y a trouvé des preuves d'un ancien environnement habitable, avec de l'eau liquide.",
+      "body": "Curiosity est un rover de la taille d'une voiture, lancé en novembre 2011 par la NASA. Il atterrit le 6 août 2012 dans le cratère Gale grâce à une manœuvre d'atterrissage inédite, la « grue volante ».\n\nSes instruments analysent les roches et le sol de Mars. Dès 2013, il montre que le cratère a abrité un lac aux eaux douces, propices à la vie microbienne.\n\nLe rover poursuit sa mission depuis plus de dix ans.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/Curiosity_(rover)"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "premiere-image-trou-noir",
+      "title": "La première image d'un trou noir",
+      "year": 2019,
+      "room": "espace",
+      "kind": "real",
+      "summary": "Le 10 avril 2019, la collaboration Event Horizon Telescope dévoile la première image de l'ombre d'un trou noir, au centre de la galaxie M87, à 55 millions d'années-lumière.",
+      "body": "Pour obtenir cette image, des radiotélescopes répartis sur plusieurs continents ont été reliés pour former un instrument virtuel aussi grand que la Terre : l'Event Horizon Telescope.\n\nL'image montre un anneau lumineux entourant une zone sombre, l'ombre du trou noir supermassif au cœur de la galaxie M87, à environ 55 millions d'années-lumière.\n\nEn 2022, la même collaboration publie l'image de Sagittarius A*, le trou noir au centre de notre galaxie.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/Event_Horizon_Telescope"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "dart-deviation-asteroide",
+      "title": "DART dévie un astéroïde",
+      "year": 2022,
+      "room": "espace",
+      "kind": "real",
+      "summary": "Le 26 septembre 2022, la sonde DART de la NASA percute volontairement Dimorphos. L'orbite de ce petit astéroïde est modifiée : premier test de défense planétaire réussi.",
+      "body": "La mission DART est un test : il s'agit de savoir si l'on peut modifier la trajectoire d'un astéroïde en l'heurtant avec un engin spatial.\n\nLe 26 septembre 2022, la sonde percute Dimorphos, qui tourne autour de l'astéroïde Didymos. La période orbitale de Dimorphos raccourcit d'une trentaine de minutes, bien plus que le minimum attendu.\n\nLa mission européenne Hera, lancée en 2024, doit étudier le résultat de près.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/Double_Asteroid_Redirection_Test"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "base-lunaire-permanente",
+      "title": "Une base lunaire habitée en permanence",
+      "year": 2034,
+      "room": "espace",
+      "kind": "imagined",
+      "summary": "Près du pôle sud de la Lune, une base internationale accueille des équipages en continu. Elle sert de laboratoire et d'escale pour les voyages vers Mars.",
+      "body": "Installée près du pôle sud lunaire, où se trouve de la glace d'eau, la base est alimentée par l'énergie solaire et par l'eau du sol.\n\nDes équipages de plusieurs pays s'y relaient et mènent des expériences de géologie, d'astronomie et de médecine.\n\nElle sert aussi de banc d'essai pour les technologies qui permettront d'aller plus loin dans le système solaire.",
+      "sources": [],
+      "addedBy": "team"
+    },
+    {
+      "id": "premier-equipage-sur-mars",
+      "title": "Des humains marchent sur Mars",
+      "year": 2041,
+      "room": "espace",
+      "kind": "imagined",
+      "summary": "Après un voyage de plusieurs mois, un équipage international pose le pied sur Mars et y séjourne pendant des semaines avant le retour vers la Terre.",
+      "body": "Quatre astronautes de plusieurs pays atterrissent sur Mars après six mois de voyage. Leur séjour dure plusieurs semaines.\n\nIls explorent les terrains où les rovers avaient repéré d'anciens lits de rivière, prélèvent des échantillons et testent la production d'oxygène sur place.\n\nLeur retour sur Terre est suivi par des milliards de personnes.",
+      "sources": [],
+      "addedBy": "team"
+    },
+    {
+      "id": "bitcoin-premier-bloc",
+      "title": "Bitcoin et la blockchain",
+      "year": 2009,
+      "room": "numerique",
+      "kind": "real",
+      "summary": "Après la publication du protocole en 2008 par Satoshi Nakamoto, le réseau Bitcoin démarre le 3 janvier 2009 : la première monnaie numérique décentralisée fondée sur une blockchain.",
+      "body": "Le 31 octobre 2008, une personne ou un groupe sous le pseudonyme de Satoshi Nakamoto publie le protocole Bitcoin. Le premier bloc de la chaîne, dit « bloc de genèse », est créé le 3 janvier 2009.\n\nLe système permet d'échanger de la valeur sans banque centrale, grâce à un registre public partagé et protégé par la cryptographie.\n\nLa blockchain inspire ensuite de nombreuses autres applications, mais aussi des débats sur la consommation d'énergie et la régulation.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/Bitcoin"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "alphago-bat-lee-sedol",
+      "title": "AlphaGo bat le champion de go",
+      "year": 2016,
+      "room": "numerique",
+      "kind": "real",
+      "summary": "En mars 2016, le programme AlphaGo de DeepMind bat le champion Lee Sedol par 4 parties à 1 à Séoul. Une machine maîtrise un jeu que l'on croyait hors de portée de l'informatique.",
+      "body": "Le jeu de go compte tant de positions possibles que les méthodes classiques de recherche exhaustive ne suffisent pas.\n\nAlphaGo combine des réseaux de neurones et de l'apprentissage par renforcement. En mars 2016 à Séoul, il bat Lee Sedol, l'un des meilleurs joueurs du monde, par quatre victoires à une.\n\nCette victoire marque un tournant pour l'intelligence artificielle moderne.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/AlphaGo"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "rgpd-donnees-personnelles",
+      "title": "Le RGPD protège nos données personnelles",
+      "year": 2018,
+      "room": "numerique",
+      "kind": "real",
+      "summary": "Le 25 mai 2018, le règlement général sur la protection des données (RGPD) devient applicable dans toute l'Union européenne. Il renforce les droits des personnes sur leurs données.",
+      "body": "Adopté en avril 2016, le RGPD devient applicable le 25 mai 2018. Il s'applique à toute organisation qui traite les données de personnes se trouvant dans l'Union européenne.\n\nIl donne à chacun des droits : accéder à ses données, les corriger, les faire effacer ou s'opposer à leur usage. Les organisations doivent justifier de la légitimité de leurs traitements.\n\nLes autorités de contrôle, comme la CNIL en France, peuvent infliger des amendes importantes.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/R%C3%A8glement_g%C3%A9n%C3%A9ral_sur_la_protection_des_donn%C3%A9es"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "chatgpt-assistants-conversationnels",
+      "title": "ChatGPT ouvre l'ère des assistants IA",
+      "year": 2022,
+      "room": "numerique",
+      "kind": "real",
+      "summary": "Le 30 novembre 2022, OpenAI ouvre ChatGPT au public. En quelques semaines, des dizaines de millions de personnes découvrent un assistant capable de dialoguer, rédiger et expliquer.",
+      "body": "ChatGPT est un agent conversationnel fondé sur un grand modèle de langage. Il est mis en ligne gratuitement le 30 novembre 2022.\n\nSon succès est très rapide : selon plusieurs estimations, il compte des dizaines de millions d'utilisateurs en quelques semaines, et d'autres acteurs lancent leurs propres assistants.\n\nL'usage de ces outils pose des questions d'éducation, de travail, de droit d'auteur et de fiabilité des réponses.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/ChatGPT"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "fin-fracture-numerique",
+      "title": "La fin de la fracture numérique",
+      "year": 2032,
+      "room": "numerique",
+      "kind": "imagined",
+      "summary": "Un accès à Internet fiable, abordable et accessible à tous, y compris aux personnes handicapées ou isolées, est devenu un service public universel.",
+      "body": "Grâce à des constellations de satellites bas et à la fibre optique, chaque foyer et chaque village dispose d'une connexion de qualité à un prix abordable.\n\nLes sites publics sont conçus pour être utilisables au clavier, avec un lecteur d'écran ou en langage simplifié : l'accessibilité n'est plus une option.\n\nDes médiateurs numériques accompagnent celles et ceux qui le souhaitent.",
+      "sources": [],
+      "addedBy": "team"
+    },
+    {
+      "id": "reseau-quantique-intercontinental",
+      "title": "Un réseau quantique relie les continents",
+      "year": 2036,
+      "room": "numerique",
+      "kind": "imagined",
+      "summary": "Des satellites et des fibres relient des ordinateurs quantiques sur plusieurs continents. Les communications sensibles sont protégées par des clés quantiques.",
+      "body": "Le premier réseau quantique intercontinental utilise des satellites et des fibres pour distribuer des clés de chiffrement dont l'interception serait détectée.\n\nLes administrations, les hôpitaux et les banques échangent ainsi leurs données les plus sensibles avec un niveau de sécurité inédit.\n\nLes chercheurs partagent aussi à distance la puissance d'ordinateurs quantiques pour simuler des molécules et de nouveaux matériaux.",
+      "sources": [],
+      "addedBy": "team"
+    },
+    {
+      "id": "giec-quatrieme-rapport-nobel",
+      "title": "Le GIEC et le Nobel de la paix",
+      "year": 2007,
+      "room": "climat",
+      "kind": "real",
+      "summary": "En 2007, le quatrième rapport du GIEC conclut que le réchauffement du système climatique est sans équivoque. Le GIEC reçoit la même année le prix Nobel de la paix, avec Al Gore.",
+      "body": "Le GIEC, créé en 1988, rassemble des scientifiques qui évaluent les connaissances sur le changement climatique. Son quatrième rapport paraît en 2007.\n\nIl affirme que le réchauffement est sans équivoque et que l'essentiel de l'élévation de température observée depuis le milieu du XXe siècle est très probablement dû aux émissions de gaz à effet de serre d'origine humaine.\n\nLe prix Nobel de la paix 2007 est attribué au GIEC et à Al Gore pour leurs efforts de diffusion de ces connaissances.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/Groupe_d%27experts_intergouvernemental_sur_l%27%C3%A9volution_du_climat"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "fridays-for-future",
+      "title": "Les grèves scolaires pour le climat",
+      "year": 2018,
+      "room": "climat",
+      "kind": "real",
+      "summary": "En août 2018, Greta Thunberg commence à manifester seule devant le Parlement suédois. Le mouvement Fridays for Future se répand dans le monde entier et mobilise des millions de jeunes.",
+      "body": "Le 20 août 2018, Greta Thunberg, alors lycéenne, s'installe devant le Parlement suédois, à Stockholm, avec une pancarte « grève scolaire pour le climat ».\n\nSon geste est repris par des élèves et étudiants dans de nombreux pays. Le 15 mars 2019, des grèves ont lieu dans des centaines de villes sur tous les continents.\n\nLe mouvement installe le climat au centre du débat public et pousse les gouvernements à rendre des comptes.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/Fridays_for_Future"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "cop28-sortie-energies-fossiles",
+      "title": "La COP28 évoque la sortie des énergies fossiles",
+      "year": 2023,
+      "room": "climat",
+      "kind": "real",
+      "summary": "Le 13 décembre 2023, la COP28 à Dubaï adopte un texte appelant à une transition hors des énergies fossiles dans les systèmes énergétiques : une première dans un accord de COP.",
+      "body": "La COP28 se tient à Dubaï (Émirats arabes unis) du 30 novembre au 13 décembre 2023.\n\nSon texte final appelle les pays à à opérer une transition hors des combustibles fossiles dans les systèmes énergétiques, de façon juste, ordonnée et équitable. Les énergies fossiles n'avaient jamais été citées aussi directement dans un accord de COP.\n\nLes avis divergent sur la portée réelle de la formule, mais le signal politique est inédit.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/COP28"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "pic-emissions-mondiales-passe",
+      "title": "Le pic des émissions mondiales est passé",
+      "year": 2030,
+      "room": "climat",
+      "kind": "imagined",
+      "summary": "Après des décennies de hausse, les émissions mondiales de CO2 diminuent pour la première fois durablement : les énergies renouvelables ont dépassé les énergies fossiles dans l'électricité mondiale.",
+      "body": "Grâce au solaire, à l'éolien et aux batteries, l'électricité renouvelable devient la moins chère et la plus répandue sur la planète.\n\nAprès des décennies de hausse, les émissions mondiales de CO2 se mettent à baisser année après année.\n\nLes pays les plus riches soutiennent financièrement la transition des pays les plus vulnérables, et les villes se transforment : transports collectifs, rénovation des bâtiments, nature en ville.",
+      "sources": [],
+      "addedBy": "team"
+    },
+    {
+      "id": "co2-atmospherique-en-baisse",
+      "title": "Le CO2 atmosphérique commence à baisser",
+      "year": 2041,
+      "room": "climat",
+      "kind": "imagined",
+      "summary": "Pour la première fois depuis des siècles, la concentration de CO2 dans l'atmosphère recule d'une année sur l'autre. Les forêts restaurées et le captage du carbone font leur travail.",
+      "body": "Les émissions ayant chuté, les forêts, les sols et les océans absorbent désormais plus de carbone que l'humanité n'en émet.\n\nDes programmes de reboisement et de restauration des zones humides, ainsi que des installations de captage du carbone, accélèrent le mouvement.\n\nLa courbe de Keeling, qui montait chaque année depuis 1958, s'infléchit enfin.",
+      "sources": [],
+      "addedBy": "team"
+    },
+    {
+      "id": "malala-nobel-de-la-paix",
+      "title": "Malala, plus jeune lauréate du Nobel de la paix",
+      "year": 2014,
+      "room": "societe",
+      "kind": "real",
+      "summary": "En 2014, à 17 ans, Malala Yousafzai reçoit le prix Nobel de la paix pour son combat en faveur de l'éducation des filles. Elle est la plus jeune lauréate de l'histoire du prix.",
+      "body": "Née au Pakistan, Malala Yousafzai défend très jeune le droit des filles à aller à l'école. En octobre 2012, elle est grièvement blessée dans un attentat des talibans.\n\nElle poursuit son combat après avoir été soignée au Royaume-Uni. En 2014, à 17 ans, elle reçoit le prix Nobel de la paix, partagé avec l'Indien Kailash Satyarthi.\n\nElle est la plus jeune personne à avoir reçu un prix Nobel.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/Malala_Yousafzai"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "metoo-liberation-de-la-parole",
+      "title": "MeToo libère la parole",
+      "year": 2017,
+      "room": "societe",
+      "kind": "real",
+      "summary": "En octobre 2017, après l'affaire Weinstein, le mot-clic #MeToo se répand dans le monde entier. Des millions de personnes témoignent des violences sexuelles et du harcèlement qu'elles ont subis.",
+      "body": "L'expression « Me Too » avait été lancée dès 2006 par l'Américaine Tarana Burke pour soutenir des victimes de violences sexuelles.\n\nEn octobre 2017, après les révélations sur le producteur Harvey Weinstein, l'actrice Alyssa Milano invite à la reprendre sur les réseaux sociaux. Des témoignages affluent dans de nombreux pays, avec des variantes locales comme #BalanceTonPorc en France.\n\nLe mouvement relance le débat sur le harcèlement, la justice et l'égalité.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/Mouvement_MeToo"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "ivg-dans-la-constitution",
+      "title": "L'IVG inscrite dans la Constitution française",
+      "year": 2024,
+      "room": "societe",
+      "kind": "real",
+      "summary": "Le 4 mars 2024, le Parlement réuni en Congrès adopte par 780 voix contre 72 l'inscription de la liberté de recourir à l'IVG dans la Constitution. La loi est promulguée le 8 mars.",
+      "body": "Le 4 mars 2024, députés et sénateurs réunis en Congrès à Versailles approuvent une révision de la Constitution : la loi détermine les conditions dans lesquelles s'exerce la liberté garantie à la femme de recourir à l'interruption volontaire de grossesse.\n\nLe vote est de 780 voix pour et 72 contre. La loi constitutionnelle est promulguée le 8 mars 2024, journée internationale des droits des femmes.\n\nLa France devient ainsi le premier pays à mentionner explicitement l'IVG dans sa Constitution.",
+      "sources": [
+        "https://fr.wikipedia.org/wiki/Interruption_volontaire_de_grossesse_en_France"
+      ],
+      "addedBy": "team"
+    },
+    {
+      "id": "semaine-de-quatre-jours",
+      "title": "La semaine de quatre jours devient la norme",
+      "year": 2033,
+      "room": "societe",
+      "kind": "imagined",
+      "summary": "Grâce aux gains de productivité, la semaine de travail passe à quatre jours dans la plupart des pays d'Europe, sans perte de salaire. Le temps libéré nourrit la vie familiale, associative et culturelle.",
+      "body": "Après des années d'expérimentations concluantes, la semaine de quatre jours s'impose dans de nombreuses entreprises et administrations, sans perte de salaire.\n\nLes salariés gagnent du temps pour leurs proches, pour se former, pour s'engager dans des associations ou pour la culture.\n\nLes entreprises constatent moins d'absentéisme et une meilleure motivation.",
+      "sources": [],
+      "addedBy": "team"
+    },
+    {
+      "id": "eau-potable-pour-tous",
+      "title": "L'accès à l'eau potable pour tous",
+      "year": 2040,
+      "room": "societe",
+      "kind": "imagined",
+      "summary": "Chaque habitant de la planète dispose d'une eau potable à domicile ou à proximité immédiate. L'objectif de développement durable de l'ONU est atteint.",
+      "body": "Grâce aux investissements des États, aux technologies de dessalement et de filtration à bas coût et à l'engagement des communautés locales, plus personne ne dépend d'une source contaminée.\n\nLes maladies liées à l'eau insalubre reculent fortement, et les enfants, notamment les filles, gagnent le temps passé auparavant à chercher de l'eau.\n\nL'objectif de développement durable n° 6 de l'ONU est atteint.",
+      "sources": [],
+      "addedBy": "team"
+    }
+  ]
+}

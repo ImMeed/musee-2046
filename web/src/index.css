@@ -1,9 +1,328 @@
 @import "tailwindcss";
 
+@theme {
+  --color-night: #0a0f1c;
+  --color-night-2: #121a2c;
+  --color-night-3: #1c2740;
+  --color-bone: #ece8df;
+  --color-bone-dim: #b9b4a8;
+  --color-amber: #ffb347;
+  --color-amber-deep: #c9781f;
+  --color-future: #5ee6e0;
+  --color-memory: #8a8f9c;
+  --font-display: "Archivo", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --ease-glide: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
 :root {
   color-scheme: dark;
+  --glow: 0 0 24px rgb(255 179 71 / 0.25);
 }
 
 body {
-  @apply bg-stone-900 text-stone-100 antialiased;
+  @apply bg-night text-bone font-display antialiased;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-amber);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-amber);
+    color: var(--color-night);
+  }
+}
+
+.hall-bg {
+  background:
+    radial-gradient(ellipse 55% 40% at 50% 38%, rgb(255 179 71 / 0.16), transparent 70%),
+    radial-gradient(ellipse 90% 55% at 50% 105%, rgb(28 39 64 / 0.9), transparent 70%),
+    linear-gradient(180deg, var(--color-night) 0%, var(--color-night-2) 100%);
+}
+
+@layer components {
+  .micro {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-bone-dim);
+  }
+
+  .headline {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 0.92;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  .card {
+    position: relative;
+    display: block;
+    background: var(--color-night-2);
+    border: 1px solid var(--color-night-3);
+    color: var(--color-bone);
+    transition:
+      border-color 200ms var(--ease-glide),
+      color 200ms var(--ease-glide),
+      box-shadow 200ms var(--ease-glide);
+  }
+
+  /* "Light turns on": amber border, amber text, soft glow. */
+  .lit {
+    transition:
+      border-color 200ms var(--ease-glide),
+      color 200ms var(--ease-glide),
+      box-shadow 200ms var(--ease-glide);
+  }
+  .lit:hover,
+  .lit:focus-visible {
+    border-color: var(--color-amber);
+    color: var(--color-amber);
+    box-shadow: var(--glow);
+  }
+
+  .nav-link {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-bone-dim);
+    text-decoration: none;
+    transition:
+      color 150ms var(--ease-glide),
+      text-shadow 150ms var(--ease-glide);
+  }
+  .nav-link:hover,
+  .nav-link:focus-visible {
+    color: var(--color-amber);
+    text-shadow: 0 0 12px rgb(255 179 71 / 0.45);
+  }
+
+  .text-link {
+    color: var(--color-amber);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: text-shadow 150ms var(--ease-glide);
+  }
+  .text-link:hover,
+  .text-link:focus-visible {
+    text-shadow: 0 0 12px rgb(255 179 71 / 0.45);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--color-memory);
+    background: transparent;
+    color: var(--color-bone);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      border-color 150ms var(--ease-glide),
+      color 150ms var(--ease-glide),
+      background-color 150ms var(--ease-glide),
+      box-shadow 150ms var(--ease-glide);
+  }
+  .btn:hover:not(:disabled),
+  .btn:focus-visible {
+    border-color: var(--color-amber);
+    color: var(--color-amber);
+    box-shadow: var(--glow);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  .btn-primary {
+    border-color: var(--color-amber);
+    background: var(--color-amber);
+    color: var(--color-night);
+    font-weight: 700;
+  }
+  .btn-primary:hover:not(:disabled),
+  .btn-primary:focus-visible {
+    background: var(--color-amber-deep);
+    border-color: var(--color-amber-deep);
+    color: var(--color-night);
+  }
+
+  .field {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-memory);
+    background: var(--color-night);
+    color: var(--color-bone);
+    font: inherit;
+    transition:
+      border-color 150ms var(--ease-glide),
+      box-shadow 150ms var(--ease-glide);
+  }
+  .field::placeholder {
+    color: var(--color-memory);
+  }
+  .field:hover:not(:disabled) {
+    border-color: var(--color-bone-dim);
+  }
+  .field:focus-visible {
+    border-color: var(--color-amber);
+    box-shadow: var(--glow);
+  }
+  .field:disabled {
+    opacity: 0.6;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 0.15rem 0.45rem;
+    border: 1px solid currentColor;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    line-height: 1.3;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  /* Unseen exhibit: a fading memory. Faint scanlines + dither over the card; text stays readable. */
+  .is-fading {
+    position: relative;
+    background: transparent;
+    border-style: dashed;
+    border-color: var(--color-memory);
+    color: var(--color-bone-dim);
+  }
+  .is-fading::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(0deg, rgb(138 143 156 / 0.07) 0 1px, transparent 1px 3px),
+      radial-gradient(rgb(138 143 156 / 0.1) 0.6px, transparent 0.6px) 0 0 / 4px 4px;
+  }
+
+  .memory-box {
+    position: relative;
+    border: 1px dashed var(--color-memory);
+  }
+  .memory-box::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgb(138 143 156 / 0.07) 0 1px, transparent 1px 3px);
+  }
+
+  /* Amber-phosphor CRT screen. */
+  .crt {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--color-night-3);
+    background: radial-gradient(
+      ellipse 120% 90% at 50% 45%,
+      color-mix(in srgb, var(--color-amber) 8%, var(--color-night)),
+      var(--color-night) 80%
+    );
+    box-shadow:
+      inset 0 0 60px var(--color-night),
+      0 0 32px rgb(255 179 71 / 0.12);
+    color: var(--color-amber);
+    font-family: var(--font-mono);
+    text-shadow: 0 0 6px rgb(255 179 71 / 0.55);
+  }
+  .crt::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgb(10 15 28 / 0.35) 0 1px, transparent 1px 3px);
+  }
+  .crt-dim {
+    color: var(--color-bone-dim);
+    text-shadow: none;
+  }
+  .crt-cursor {
+    display: inline-block;
+    width: 0.6em;
+    height: 1.1em;
+    vertical-align: text-bottom;
+    background: var(--color-amber);
+    box-shadow: 0 0 8px rgb(255 179 71 / 0.7);
+  }
+
+  .drawer-backdrop {
+    background: rgb(10 15 28 / 0.72);
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes crt-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes crt-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.985;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawer-panel {
+    animation: drawer-in 250ms var(--ease-glide) both;
+  }
+  .drawer-backdrop {
+    animation: backdrop-in 250ms var(--ease-glide) both;
+  }
+  .crt {
+    animation: crt-flicker 4s steps(2) infinite;
+  }
+  .crt-cursor {
+    animation: crt-blink 1.1s steps(1) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

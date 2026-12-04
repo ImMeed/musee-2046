@@ -1,270 +1,263 @@
-export interface Room {
-  id: string
-  title: string
-  theme: string
-  order: number
+import type { Exhibit, Museum, Room, RoomId } from '../../../web/src/shared/types.ts'
+import type { Store } from '../store.ts'
+import { loadCredits, type Credit } from './credits.ts'
+
+const TERMINAL_UA = /^(curl\/|wget\/|httpie\/)/i
+
+export function isTerminalClient(userAgent: string | null, _accept: string | null): boolean {
+  return TERMINAL_UA.test(userAgent ?? '')
 }
 
-export interface Exhibit {
-  id: string
-  title: string
-  year: number
-  room: string
-  kind: 'real' | 'imagined'
-  summary: string
-  body: string
-  sources: string[]
+const style = (code: number, text: string) => `\x1b[${code}m${text}\x1b[0m`
+const bold = (t: string) => style(1, t)
+const dim = (t: string) => style(2, t)
+const gold = (t: string) => style(33, t)
+const goldBold = (t: string) => style(93, t)
+const green = (t: string) => style(32, t)
+const cyan = (t: string) => style(36, t)
+
+const WIDTH = 78
+const INDENT = '  '
+
+// Data can contain anything: keep the output free of "<" and terminal escapes.
+// eslint-disable-next-line no-control-regex
+const clean = (s: string) => s.replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '').replaceAll('<', '‹')
+
+const pad = (text: string, width: number) => text + ' '.repeat(Math.max(0, width - [...text].length))
+
+function center(text: string, width: number): string {
+  const room = Math.max(0, width - [...text].length)
+  const left = Math.floor(room / 2)
+  return ' '.repeat(left) + text + ' '.repeat(room - left)
 }
 
-export interface Catalog {
-  rooms: Room[]
-  exhibits: Exhibit[]
-}
-
-const WIDTH = 72
-const cyan = (value: string) => `\x1b[38;2;111;224;214m${value}\x1b[0m`
-const gold = (value: string) => `\x1b[38;2;248;197;116m${value}\x1b[0m`
-const dim = (value: string) => `\x1b[38;2;165;174;183m${value}\x1b[0m`
-const rule = '─'.repeat(WIDTH)
-const clean = (value: string) => Array.from(value, (char) => {
-  const code = char.codePointAt(0) ?? 0
-  return code < 32 || code === 127 ? ' ' : char
-}).join('').trim()
-const frameLine = (value: string) => (`│  ${Array.from(clean(value)).slice(0, WIDTH - 4).join('')}`).padEnd(WIDTH - 1) + '│'
-
-function wrap(value: string, indent = ''): string {
-  const words = clean(value).split(/\s+/).filter(Boolean)
+function wrap(text: string, width: number): string[] {
   const lines: string[] = []
-  let line = indent
-  for (const word of words) {
-    if (Array.from(`${indent}${word}`).length > WIDTH) {
-      if (line.trim()) lines.push(line)
-      const chars = Array.from(word)
-      const chunkSize = WIDTH - Array.from(indent).length
-      while (chars.length > chunkSize) lines.push(`${indent}${chars.splice(0, chunkSize).join('')}`)
-      line = `${indent}${chars.join('')}`
-      continue
+  let line = ''
+  for (const word of clean(text).split(/\s+/).filter(Boolean)) {
+    let rest = [...word]
+    while (rest.length > width) {
+      if (line) lines.push(line)
+      line = ''
+      lines.push(rest.slice(0, width).join(''))
+      rest = rest.slice(width)
     }
-    const next = line.trim() ? `${line} ${word}` : `${indent}${word}`
-    if (Array.from(next).length > WIDTH && line.trim()) {
+    const piece = rest.join('')
+    if (!line) line = piece
+    else if ([...line].length + 1 + rest.length <= width) line += ` ${piece}`
+    else {
       lines.push(line)
-      line = `${indent}${word}`
-    } else {
-      line = next
+      line = piece
     }
   }
-  if (line.trim()) lines.push(line)
-  return lines.join('\n')
+  if (line) lines.push(line)
+  return lines
 }
 
-function heading(title: string, subtitle: string): string {
+const indented = (text: string, width = WIDTH - INDENT.length, color = (t: string) => t) =>
+  wrap(text, width).map((l) => INDENT + color(l))
+
+const titleBar = (title: string) => [
+  '',
+  INDENT + gold(bold(clean(title))),
+  INDENT + dim('─'.repeat(40)),
+]
+
+const kindLabel = (e: Exhibit) => (e.kind === 'real' ? 'réel' : 'imaginé')
+const kindColor = (e: Exhibit, text: string) => (e.kind === 'real' ? green(text) : cyan(text))
+const roomsInOrder = (museum: Museum): Room[] =>
+  [...museum.rooms].sort((a, b) => a.order - b.order)
+const count = (museum: Museum, room: RoomId) =>
+  museum.exhibits.filter((e) => e.room === room).length
+
+function map(rooms: Room[], lit: ReadonlySet<RoomId>): string[] {
+  const cell = 14
+  const perRow = 3
+  const bar = (l: string, m: string, r: string) =>
+    INDENT + l + Array.from({ length: perRow }, () => '─'.repeat(cell)).join(m) + r
+  const out = [bar('┌', '┬', '┐')]
+  for (let i = 0; i < rooms.length; i += perRow) {
+    const row: (Room | 'entry' | null)[] = rooms.slice(i, i + perRow)
+    if (row.length < perRow) row.push('entry')
+    while (row.length < perRow) row.push(null)
+    const names = row.map((r) => {
+      if (r === 'entry') return dim(center('ENTRÉE ▲', cell))
+      if (!r) return ' '.repeat(cell)
+      const name = center(clean(r.title).toUpperCase(), cell)
+      return lit.has(r.id) ? goldBold(name) : bold(name)
+    })
+    const states = row.map((r) => {
+      if (r === 'entry') return dim(center('vous êtes ici', cell))
+      if (!r) return ' '.repeat(cell)
+      return lit.has(r.id) ? goldBold(center('☀ allumée', cell)) : dim(center('○ éteinte', cell))
+    })
+    out.push(INDENT + '│' + names.join('│') + '│', INDENT + '│' + states.join('│') + '│')
+    if (i + perRow < rooms.length) out.push(bar('├', '┼', '┤'))
+  }
+  out.push(bar('└', '┴', '┘'))
+  return out
+}
+
+function home(origin: string, museum: Museum, lit: ReadonlySet<RoomId>): string {
+  const first = roomsInOrder(museum)[0]?.id ?? 'sante'
+  const sample = museum.exhibits[0]?.id ?? 'vaccins-arnm'
   return [
-    cyan('╭' + '─'.repeat(WIDTH - 2) + '╮'),
-    gold(frameLine(`MUSÉE 2046  /  ${title}`)),
-    dim(frameLine(subtitle)),
-    cyan('╰' + '─'.repeat(WIDTH - 2) + '╯'),
+    '',
+    gold(bold('  MUSÉE 2046')),
+    dim('  ' + '─'.repeat(40)),
+    '',
+    '  Vous avez écrit à une IA obscure : elle a répondu "2046".',
+    '  Ce musée garde vingt ans de progrès, de 2006 à 2046.',
+    "  Les souvenirs du futur s'effacent : rallumez les salles.",
+    '',
+    ...map(roomsInOrder(museum), lit),
+    '',
+    bold('  Commandes'),
+    `  curl -sL ${origin}/salles ${dim('les salles et leur état')}`,
+    `  curl -sL ${origin}/salle/${first} ${dim('les expos d\'une salle')}`,
+    `  curl -sL ${origin}/expo/${sample} ${dim('une expo en détail')}`,
+    `  curl -X POST ${origin}/api/rooms/${first}/light ${dim('rallumer')}`,
+    `  curl -sL ${origin}/credits ${dim('modèles 3D et auteurs')}`,
+    dim('  salles : ' + roomsInOrder(museum).map((r) => r.id).join(' ')),
+    '',
   ].join('\n')
 }
 
-function command(origin: string, path: string): string {
-  return `curl -sL ${origin}${path}`
-}
-
-// ── Home: the return ticket ──────────────────────────────────────────────
-// The opening screen is a museum ticket, aller-retour 2026 ⇄ 2046. Its big
-// "2046" is printed sharp where 2026 and 2046 agree ("20") and fades where
-// only the future was ("46"): ink thins from █ to ░ and drifts off as dust.
-// Warm amber is 2026, violet is 2046, ash is what is being forgotten.
-// Colours are mid-tones so the ticket reads on dark and light terminals; all
-// running text keeps the terminal's own foreground.
-
-type Rgb = readonly [number, number, number]
-const AMBER: Rgb = [224, 160, 64]
-const VIOLET: Rgb = [155, 127, 230]
-const ASH: Rgb = [138, 135, 152]
-const PAPER: Rgb = [150, 132, 104]
-const paint = (rgb: Rgb, value: string, bold = false) =>
-  `\x1b[${bold ? '1;' : ''}38;2;${rgb.join(';')}m${value}\x1b[0m`
-const strong = (value: string) => `\x1b[1m${value}\x1b[0m`
-const lerp = (a: number, b: number, t: number) => Math.round(a + (b - a) * t)
-const mix = (a: Rgb, b: Rgb, t: number): Rgb => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
-/** 0 = remembered (amber), 0.5 = 2046 (violet), 1 = forgotten (ash). */
-const memory = (t: number): Rgb => (t < 0.5 ? mix(AMBER, VIOLET, t * 2) : mix(VIOLET, ASH, t * 2 - 1))
-const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
-const visible = (value: string) => Array.from(value.replace(ANSI, '')).length
-const fill = (value: string, width: number) => value + ' '.repeat(Math.max(0, width - visible(value)))
-
-/** 8×12-pixel numerals in half blocks, eroded left to right. Hand-set. */
-export const NUMERALS = [
-  ' ▄████▄     ▄████▄        ▄█▓     ▄░░▒▒▄  ·     ·  ·',
-  '▀▀    ██   ██    ██     ▄▓▀▓▒    ▒▒    ▀·   ░',
-  '    ▄█▀    ██    ██   ▄▓▀  █▓    ▒░▄▒░░░ ··    ·',
-  '  ▄█▀      ██    ██   ██▄▄▄█▓▄   ▒▒    ░░       ·',
-  '▄█▀        ██    ██   ▀▀▀▀▀█▒▀   ▒▒    ░░· ·   ·',
-  '████████    ▀████▀         ▓▒     ▀▒▒▒░░',
-] as const
-
-/**
- * Memory tone of numeral column x: the century "20" stays amber, "4" turns to
- * violet, "6" holds violet while it thins, and only the dust goes to ash.
- */
-function numeralTone(x: number): number {
-  if (x <= 19) return 0
-  if (x <= 33) return ((x - 19) / 14) * 0.5
-  if (x <= 40) return 0.5 + ((x - 33) / 7) * 0.08
-  return Math.min(1, 0.58 + ((x - 40) / 12) * 0.42)
-}
-
-/** Colours one numeral row column by column, merging runs of equal colour. */
-function numeralRow(row: string): string {
-  const chars = Array.from(row)
-  let out = ''
-  let run = ''
-  let runStep = -1
-  chars.forEach((char, x) => {
-    const step = Math.round(numeralTone(x) * 12)
-    if (char !== ' ' && step !== runStep && run) {
-      out += runStep < 0 ? run : paint(memory(runStep / 12), run)
-      run = ''
-    }
-    if (char !== ' ' && !run.trim()) {
-      out += run
-      run = ''
-      runStep = step
-    }
-    run += char
+function roomsScreen(origin: string, museum: Museum, lit: ReadonlySet<RoomId>): string {
+  const ordered = roomsInOrder(museum)
+  const first = ordered[0]?.id ?? 'sante'
+  const rows = ordered.flatMap((room) => {
+    const n = count(museum, room.id)
+    const state = lit.has(room.id) ? goldBold('☀ allumée') : dim('○ éteinte')
+    const label = pad(`${n} expo${n > 1 ? 's' : ''}`, 8)
+    return [
+      `${INDENT}${bold(pad(room.id, 10))} ${pad(clean(room.title), 10)} ${label} ${state}`,
+      ...indented(room.theme, WIDTH - 4, dim).map((l) => `  ${l}`),
+    ]
   })
-  return out + (runStep < 0 ? run : paint(memory(runStep / 12), run))
-}
-
-const FACE = 57 // inner width of the ticket's face
-const STUB = 19 // inner width of the tear-off stub
-
-function ticket(): string[] {
-  const frame = (value: string) => paint(PAPER, value)
-  const row = (face: string, stub: string) =>
-    `${frame('│')}${fill(face, FACE)}${paint(ASH, '┊')}${fill(stub, STUB)}${frame('│')}`
-  const trip = (label: string, from: string, fromRgb: Rgb, to: string, toRgb: Rgb) =>
-    `  ${paint(ASH, label)}${paint(fromRgb, from)}${paint(ASH, '→')}${paint(toRgb, to)}`
-  const bar = '▓▓▓▓▒▒░░· ·  ·'
-  const face = [
-    '',
-    `   ${paint(AMBER, 'MUSÉE 2046', true)}${' '.repeat(32)}${paint(ASH, 'curl-moi ça')}`,
-    '',
-    ...NUMERALS.map((line) => `   ${numeralRow(line)}`),
-    '',
-    `   ${paint(ASH, 'les réussites de l’humanité, de 2006 à 2046')}`,
-  ]
-  const stub = [
-    '',
-    `  ${paint(AMBER, 'BILLET N° 2046', true)}`,
-    `  ${paint(ASH, 'aller-retour')}`,
-    '',
-    trip('aller  ', '2026', AMBER, '2046', VIOLET),
-    trip('retour ', '2046', VIOLET, '2026', AMBER),
-    '',
-    `  ${paint(ASH, 'souvenirs')}`,
-    `  ${Array.from(bar, (char, i) => paint(memory(i / (bar.length - 1)), char)).join('')}`,
-    `  ${paint(ASH, '46 % restants')}`,
-    '',
-  ]
   return [
-    frame(`╭${'─'.repeat(FACE)}┬${'─'.repeat(STUB)}╮`),
-    ...face.map((line, i) => row(line, stub[i] ?? '')),
-    frame(`╰${'─'.repeat(FACE)}┴${'─'.repeat(STUB)}╯`),
-  ]
-}
-
-/** The stops of the visit. The hall panel (web/src/defis/terminal) lists the same ones. */
-function homeStops(origin: string): { note: string; command: string }[] {
-  return [
-    { note: 'les salles, allumées ou éteintes', command: `curl ${origin}/salles` },
-    { note: 'une salle et ses œuvres', command: `curl ${origin}/salle/climat` },
-    { note: 'une œuvre : son ID se lit dans sa salle', command: `curl ${origin}/expo/ID` },
-    { note: 'rallumer une salle, ici et sur le site', command: `curl -X POST ${origin}/api/rooms/climat/light` },
-  ]
-}
-
-export function renderHome(origin: string): string {
-  return [
-    ...ticket(),
+    ...titleBar('LES SALLES'),
     '',
-    '  En 2026, un prompt vous a montré 2046, puis vous a ramené ici.',
-    '  Ce musée garde ce que vous avez vu : nos réussites, de 2006 à 2046.',
-    '  Visitez-le vite. Vos souvenirs du futur s’effacent déjà.',
+    ...rows,
     '',
-    `  ${paint(AMBER, 'PARCOURS', true)}  ${paint(ASH, 'copiez une ligne curl dans votre terminal')}`,
-    ...homeStops(origin).flatMap(({ note, command: line }, i) => [
-      `  ${paint(AMBER, `# ${String(i + 1).padStart(2, '0')}`)}  ${paint(ASH, note)}`,
-      `  ${strong(line)}`,
-    ]),
-    '',
-    `  ${paint(ASH, 'Le même musée, en images :')} ${origin}`,
+    `${INDENT}Entrer : curl -sL ${origin}/salle/${first}`,
+    `${INDENT}Rallumer : curl -X POST ${origin}/api/rooms/${first}/light`,
     '',
   ].join('\n')
 }
 
-export function renderRooms(origin: string, catalog: Catalog): string {
-  const rooms = [...catalog.rooms].sort((a, b) => a.order - b.order)
+function roomScreen(origin: string, museum: Museum, room: Room, isLit: boolean): string {
+  const exhibits = museum.exhibits
+    .filter((e) => e.room === room.id)
+    .sort((a, b) => a.year - b.year || a.title.localeCompare(b.title))
+  const hang = ' '.repeat(18)
+  const rows = exhibits.flatMap((e) => {
+    const [first = '', ...more] = wrap(e.title, WIDTH - 18 + INDENT.length - 2)
+    return [
+      `${INDENT}${gold(String(e.year))}  ${kindColor(e, pad(kindLabel(e), 8))}  ${bold(first)}`,
+      ...more.map((l) => `${INDENT}${hang.slice(2)}${bold(l)}`),
+      `${INDENT}${hang.slice(2)}${dim(clean(e.id))}`,
+    ]
+  })
+  const state = isLit
+    ? goldBold('☀ allumée')
+    : `${dim('○ éteinte')}  ${dim(`curl -X POST ${origin}/api/rooms/${room.id}/light`)}`
   return [
-    heading('SALLES', `${rooms.length} salles  |  ${catalog.exhibits.length} œuvres`),
+    ...titleBar(`SALLE ${room.title.toUpperCase()}`),
+    ...indented(room.theme, WIDTH - 2, dim),
+    `${INDENT}${state}`,
     '',
-    ...rooms.flatMap((room, index) => [
-      gold(`  ${String(index + 1).padStart(2, '0')} / ${clean(room.title).toUpperCase()}`),
-      wrap(room.theme, '      '),
-      dim(`      ${command(origin, `/salle/${encodeURIComponent(room.id)}`)}`),
-      '',
-    ]),
-    cyan(rule),
-    dim(`  Retour : ${command(origin, '/')}`),
+    ...(rows.length > 0 ? rows : [`${INDENT}Cette salle est vide pour le moment.`]),
+    '',
+    ...(exhibits[0] ? [`${INDENT}Détail : curl -sL ${origin}/expo/${exhibits[0].id}`] : []),
     '',
   ].join('\n')
 }
 
-export function renderRoom(origin: string, catalog: Catalog, id: string): string | null {
-  const room = catalog.rooms.find((item) => item.id === id)
-  if (!room) return null
-  const exhibits = catalog.exhibits.filter((item) => item.room === id).sort((a, b) => a.year - b.year)
+function exhibitScreen(museum: Museum, e: Exhibit): string {
+  const room = museum.rooms.find((r) => r.id === e.room)
+  const paragraphs = e.body.split(/\n\s*\n/).flatMap((p) => [...indented(p), ''])
   return [
-    heading(clean(room.title).toUpperCase(), `${exhibits.length} œuvres  |  Salle ${clean(room.id)}`),
+    ...titleBar(e.title),
+    `${INDENT}${gold(String(e.year))} · ${clean(room?.title ?? e.room)} · ${kindColor(e, kindLabel(e))}`,
     '',
-    wrap(room.theme, '  '),
+    ...indented(e.summary, WIDTH - 2, bold),
     '',
-    ...exhibits.flatMap((exhibit) => [
-      gold(`  ${exhibit.year} / ${clean(exhibit.title)}`),
-      wrap(exhibit.summary, '        '),
-      dim(`        ${command(origin, `/expo/${encodeURIComponent(exhibit.id)}`)}`),
-      '',
-    ]),
-    cyan(rule),
-    dim(`  Salles : ${command(origin, '/salles')}`),
+    ...paragraphs,
+    ...(e.sources.length > 0
+      ? [`${INDENT}${bold('Sources')}`, ...e.sources.flatMap((s) => indented(s, WIDTH - 2, dim))]
+      : []),
     '',
   ].join('\n')
 }
 
-export function renderExhibit(origin: string, catalog: Catalog, id: string): string | null {
-  const exhibit = catalog.exhibits.find((item) => item.id === id)
-  if (!exhibit) return null
-  const room = catalog.rooms.find((item) => item.id === exhibit.room)
+function creditsScreen(credits: Credit[]): string {
+  const rows = credits.flatMap((c) => [
+    `${INDENT}${bold(clean(c.slot))}`,
+    ...indented(`${c.author} · ${c.licence}`, WIDTH - 4).map((l) => INDENT + l),
+    ...indented(c.source, WIDTH - 4, dim).map((l) => INDENT + l),
+    '',
+  ])
   return [
-    heading(clean(exhibit.title).toUpperCase(), `${exhibit.year}  |  ${clean(room?.title ?? exhibit.room)}`),
+    ...titleBar('CRÉDITS'),
     '',
-    gold(`  ${exhibit.kind === 'real' ? 'ARCHIVE VÉRIFIÉE' : 'SOUVENIR DU FUTUR'}`),
+    ...(credits.length > 0 ? rows : [`${INDENT}Aucun modèle externe.`, '']),
+  ].join('\n')
+}
+
+function notFound(path: string, hint: string[] = []): string {
+  const shown = path.length > 50 ? `${path.slice(0, 50)}…` : path
+  return [
     '',
-    wrap(exhibit.summary, '  '),
-    '',
-    ...exhibit.body.split(/\n\s*\n/).flatMap((paragraph) => [wrap(paragraph, '  '), '']),
-    ...(exhibit.sources.length ? [
-      gold('  SOURCES'),
-      ...exhibit.sources.map((source) => wrap(source, '  ')),
-      '',
-    ] : []),
-    cyan(rule),
-    dim(`  Salle : ${command(origin, `/salle/${encodeURIComponent(exhibit.room)}`)}`),
+    `  ${bold('Souvenir introuvable…')}`,
+    `  Rien à l'adresse : ${clean(shown)}`,
+    ...hint.map((l) => INDENT + l),
     '',
   ].join('\n')
 }
 
-export function renderError(origin: string, message: string): string {
-  return [heading('ARCHIVE INTROUVABLE', 'Le souvenir demandé a disparu.'), '', wrap(message, '  '), '', `  ${command(origin, '/salles')}`, ''].join('\n')
+function decode(segment: string): string | null {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return null
+  }
+}
+
+export async function render(
+  rawPath: string,
+  store: Store,
+  origin: string,
+  assets?: Pick<Fetcher, 'fetch'>,
+): Promise<{ status: number; body: string } | null> {
+  if (rawPath.startsWith('/api/')) return null
+  const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') || '/' : rawPath
+  const back = `Les salles : curl -sL ${origin}/salles`
+  const ok = (body: string) => ({ status: 200, body })
+  const missing = (...hint: string[]) => ({ status: 404, body: notFound(rawPath, hint) })
+
+  const [museum, litRooms] = await Promise.all([store.museum(), store.litRooms()])
+  const lit = new Set(litRooms)
+
+  if (path === '/') return ok(home(origin, museum, lit))
+  if (path === '/salles') return ok(roomsScreen(origin, museum, lit))
+  if (path === '/credits') return ok(creditsScreen(await loadCredits(assets)))
+
+  const room = /^\/salle\/([^/]+)$/.exec(path)
+  if (room) {
+    const id = decode(room[1]!)
+    const found = museum.rooms.find((r) => r.id === id)
+    if (found) return ok(roomScreen(origin, museum, found, lit.has(found.id)))
+    return missing("Cette salle n'existe pas.", back)
+  }
+
+  const expo = /^\/expo\/([^/]+)$/.exec(path)
+  if (expo) {
+    const id = decode(expo[1]!)
+    const found = museum.exhibits.find((e) => e.id === id)
+    if (found) return ok(exhibitScreen(museum, found))
+    return missing("Cette expo n'existe pas.", back)
+  }
+
+  return missing(back)
 }
