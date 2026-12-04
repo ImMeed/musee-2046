@@ -67,27 +67,62 @@ function expectPlainScreen(text: string) {
 const sorted = (room: string) =>
   museum.exhibits.filter((e) => e.room === room).sort((a, b) => a.year - b.year || a.title.localeCompare(b.title))
 
-test('root lists the commands, shows the map and no longer says bientôt', async () => {
+test('root is the ticket, lists the rooms and the commands and no longer says bientôt', async () => {
   const { status, text, raw } = await screen('/')
   expect(status).toBe(200)
   expect(text).not.toContain('bientôt')
+  expect(text).toContain('BILLET N° 2046')
+  expect(text.split('\n')[0]).toMatch(/^╭─+┬─+╮$/)
   expect(text).toContain(`curl -sL ${ORIGIN}/salles`)
-  expect(text).toContain(`curl -sL ${ORIGIN}/salle/`)
-  expect(text).toContain(`curl -sL ${ORIGIN}/expo/`)
+  expect(text).toContain(`curl -sL ${ORIGIN}/salle/climat`)
+  expect(text).toContain(`curl -X POST ${ORIGIN}/api/rooms/climat/light`)
   for (const room of museum.rooms) expect(text).toContain(room.title.toUpperCase())
-  expect(text).toContain('┌')
   expect(raw).toContain('\x1b[')
   expectPlainScreen(text)
 })
 
-test('root map marks lit rooms', async () => {
+test('root shows a real exhibit to open, not a placeholder', async () => {
+  const { text } = await screen('/')
+  const id = /curl -sL \S+\/expo\/(\S+)/.exec(text)?.[1]
+  expect(museum.exhibits.some((e) => e.id === id), String(id)).toBe(true)
+  expect((await screen(`/expo/${id}`)).status).toBe(200)
+})
+
+test('root marks lit rooms', async () => {
   const store = newStore()
   const dark = (await screen('/', store)).text
-  expect(dark).not.toContain('allumée')
+  expect(dark).not.toContain('☀')
   await store.light('espace')
   const lit = (await screen('/', store)).text
-  expect(lit.match(/allumée/g)).toHaveLength(1)
+  expect(lit.match(/☀/g)).toHaveLength(1)
+  expect(lit).toContain('☀ ESPACE')
   expectPlainScreen(lit)
+})
+
+test('every screen fits 80 columns with the production URL', async () => {
+  const prod = 'https://musee-2046.quitaquota.workers.dev'
+  const store = newStore()
+  const paths = [
+    '/', '/salles', '/credits', '/visite', '/nope',
+    ...museum.rooms.map((r) => `/salle/${r.id}`),
+    ...museum.exhibits.map((e) => `/expo/${e.id}`),
+  ]
+  for (const lighting of [false, true]) {
+    if (lighting) for (const room of museum.rooms) await store.light(room.id)
+    for (const path of paths) {
+      const page = await render(path, store, prod)
+      const lines = stripAnsi(page!.body).split('\n')
+      for (const line of lines) expect([...line].length, `${path}: ${line}`).toBeLessThanOrEqual(80)
+    }
+  }
+})
+
+test('curl /visite points to the browser tour and the terminal rooms', async () => {
+  const { status, text } = await screen('/visite')
+  expect(status).toBe(200)
+  expect(text).toContain(`${ORIGIN}/visite`)
+  expect(text).toContain(`curl -sL ${ORIGIN}/salles`)
+  expectPlainScreen(text)
 })
 
 test('/salles lists the rooms with exhibit counts and lit status', async () => {

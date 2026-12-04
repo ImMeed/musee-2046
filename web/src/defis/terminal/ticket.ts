@@ -32,13 +32,14 @@ export const PITCH = [
 ] as const
 
 /** The jury's root command, then the stops listed on the curl screen. */
-export function stops(origin: string): { note: string; command: string }[] {
+export function stops(origin: string, room = 'climat', exhibit = 'ID'): { note: string; command: string }[] {
   return [
     { note: 'l’accueil, tel que le jury le voit', command: `curl -sL --max-time 10 ${origin}` },
-    { note: 'les salles, allumées ou éteintes', command: `curl ${origin}/salles` },
-    { note: 'une salle et ses œuvres', command: `curl ${origin}/salle/climat` },
-    { note: 'une œuvre : son ID se lit dans sa salle', command: `curl ${origin}/expo/ID` },
-    { note: 'rallumer une salle, ici et sur le site', command: `curl -X POST ${origin}/api/rooms/climat/light` },
+    { note: 'toutes les salles et leur lumière', command: `curl -sL ${origin}/salles` },
+    { note: 'une salle et ses œuvres', command: `curl -sL ${origin}/salle/${room}` },
+    { note: 'une œuvre en détail', command: `curl -sL ${origin}/expo/${exhibit}` },
+    { note: 'rallumer une salle, ici et sur le site', command: `curl -X POST ${origin}/api/rooms/${room}/light` },
+    { note: 'crédits des modèles 3D', command: `curl -sL ${origin}/credits` },
   ]
 }
 

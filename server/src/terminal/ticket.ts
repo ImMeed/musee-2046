@@ -90,16 +90,57 @@ function ticket(): string[] {
   ]
 }
 
-function homeStops(origin: string): { note: string; command: string }[] {
+/** What the root shows from the live museum: each room's light and one example. */
+export interface HomeContext {
+  rooms: { id: string; title: string; lit: boolean }[]
+  /** Room used in the example commands. */
+  room: string
+  /** Exhibit used in the example command; its URL must fit 80 columns. */
+  exhibit: string
+}
+
+const MAX_COLUMNS = 80
+
+function homeStops(origin: string, home: HomeContext): { note: string; command: string }[] {
   return [
-    { note: 'les salles, allumées ou éteintes', command: `curl ${origin}/salles` },
-    { note: 'une salle et ses œuvres', command: `curl ${origin}/salle/climat` },
-    { note: 'une œuvre : son ID se lit dans sa salle', command: `curl ${origin}/expo/ID` },
-    { note: 'rallumer une salle, ici et sur le site', command: `curl -X POST ${origin}/api/rooms/climat/light` },
+    { note: 'toutes les salles et leur lumière', command: `curl -sL ${origin}/salles` },
+    { note: 'une salle et ses œuvres', command: `curl -sL ${origin}/salle/${home.room}` },
+    { note: 'une œuvre en détail', command: `curl -sL ${origin}/expo/${home.exhibit}` },
+    { note: 'rallumer une salle, ici et sur le site', command: `curl -X POST ${origin}/api/rooms/${home.room}/light` },
   ]
 }
 
-export function renderHome(origin: string): string {
+/** "SALLES  ☀ ESPACE  ○ CLIMAT …": lit rooms in amber, dark ones in ash, wrapped to 80 columns. */
+function roomLights(home: HomeContext): string[] {
+  const label = `  ${paint(AMBER, 'SALLES', true)}  `
+  const items = home.rooms.map((room) => {
+    const text = `${room.lit ? '☀' : '○'} ${room.title.toUpperCase()}`
+    return room.lit ? paint(AMBER, text, true) : paint(ASH, text)
+  })
+  const lines: string[] = []
+  let line = label
+  for (const item of items) {
+    const next = line === label ? line + item : `${line}  ${item}`
+    if (visible(next) > MAX_COLUMNS - 1 && line !== label) {
+      lines.push(line)
+      line = ' '.repeat(visible(label)) + item
+    } else {
+      line = next
+    }
+  }
+  return [...lines, line]
+}
+
+/** A command line, indented when it fits, flush left otherwise. */
+const commandLine = (command: string) => (visible(`  ${command}`) <= MAX_COLUMNS ? `  ${command}` : command)
+
+/** "label command" on one line when it fits, else the command on its own line. */
+function labelled(label: string, command: string): string[] {
+  const one = `  ${paint(ASH, label)} ${command}`
+  return visible(one) <= MAX_COLUMNS ? [one] : [`  ${paint(ASH, label)}`, commandLine(command)]
+}
+
+export function renderHome(origin: string, home: HomeContext): string {
   return [
     ...ticket(),
     '',
@@ -107,13 +148,15 @@ export function renderHome(origin: string): string {
     '  Ce musée garde ce que vous avez vu : nos réussites, de 2006 à 2046.',
     '  Visitez-le vite. Vos souvenirs du futur s’effacent déjà.',
     '',
+    ...(home.rooms.length ? [...roomLights(home), ''] : []),
     `  ${paint(AMBER, 'PARCOURS', true)}  ${paint(ASH, 'copiez une ligne curl dans votre terminal')}`,
-    ...homeStops(origin).flatMap(({ note, command }, i) => [
+    ...homeStops(origin, home).flatMap(({ note, command }, i) => [
       `  ${paint(AMBER, `# ${String(i + 1).padStart(2, '0')}`)}  ${paint(ASH, note)}`,
-      `  ${strong(command)}`,
+      strong(commandLine(command)),
     ]),
     '',
-    `  ${paint(ASH, 'Le même musée, en images :')} ${origin}`,
+    ...labelled('Crédits 3D :', `curl -sL ${origin}/credits`),
+    ...labelled('Le même musée, en images :', origin),
     '',
   ].join('\n')
 }

@@ -24,6 +24,10 @@ ORIGIN=https://musee-2046.quitaquota.workers.dev node --experimental-strip-types
 The preview reads `web/public/data/exhibits.json` and uses an in-memory lit-room
 state. It exercises the renderer, not HTTP routing or Cloudflare KV.
 
+To test the real routes over HTTP with curl, including the lighting POST, when
+`wrangler dev` is unstable: `npm run dev:node`, then `npm run smoke:local`
+(see `server/dev/README.md`).
+
 ## Jury commands
 
 ```sh
