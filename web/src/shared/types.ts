@@ -45,3 +45,12 @@ export interface ChatMessage {
   role: 'system' | 'user' | 'assistant'
   content: string
 }
+
+/** A visitor tab seen through P2P presence. `self` marks this tab. */
+export interface Peer {
+  peerId: string
+  self?: boolean
+  joinedAt?: number
+  participantHash?: string
+  planetName?: string
+}

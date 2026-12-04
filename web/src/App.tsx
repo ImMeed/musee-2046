@@ -1,5 +1,8 @@
 import { Route, Routes, useLocation } from 'react-router'
 import Hall from './hall/Hall'
+import PlanetDetectivePanel from './hall/PlanetDetectivePanel'
+import SolarHud from './hall/SolarHud'
+import SolarNotifications from './hall/SolarNotifications'
 import CreditsPage from './museum/CreditsPage'
 import ExhibitPage from './museum/ExhibitPage'
 import RoomPage from './museum/RoomPage'
@@ -27,6 +30,9 @@ export default function App() {
     <>
       <AppRoutes />
       {pathname === '/' && <Torch />}
+      {pathname === '/' && <SolarHud />}
+      <PlanetDetectivePanel />
+      <SolarNotifications />
       <WakeUp />
     </>
   )

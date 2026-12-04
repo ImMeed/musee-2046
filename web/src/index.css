@@ -306,6 +306,20 @@ body {
   }
 }
 
+@keyframes solar-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+
+@keyframes planet-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
 @keyframes crt-blink {
   50% {
     opacity: 0;
@@ -328,6 +342,12 @@ body {
   }
   .drawer-backdrop {
     animation: backdrop-in 250ms var(--ease-glide) both;
+  }
+  .solar-toast {
+    animation: solar-toast-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .planet-panel {
+    animation: planet-panel-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .crt {
     animation: crt-flicker 4s steps(2) infinite;

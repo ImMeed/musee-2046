@@ -1,10 +1,12 @@
 import { Stars } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
-import { AdditiveBlending, BackSide, DoubleSide, Object3D } from 'three'
-import type { Group } from 'three'
+import { useMemo, useRef, useState } from 'react'
+import { AdditiveBlending, BackSide, DoubleSide, NormalBlending, Object3D } from 'three'
+import type { CanvasTexture, Group } from 'three'
 import { HALL_CENTRE } from '../targets'
 import type { Vec3 } from '../targets'
+import { useSolarVisitors } from '../../shared/solarPresence'
+import type { SolarVisitorPlanet } from '../../shared/solarPresence'
 import { SKY_FRAG } from './shaders'
 import { useBakedTexture, useCanvasTexture } from './util'
 
@@ -34,6 +36,14 @@ const PLANETS: Planet[] = [
   { name: 'neptune', orbit: 57, size: 1.45, color: '#4466d6', speed: 0.007, phase: 2.7 },
 ]
 
+/** Visitor planets orbit between and beyond the core planets, so every orbit stays visible. */
+const VISITOR_ORBITS = [11, 15.5, 20.5, 27.5, 37, 46, 53.5, 61, 66, 71]
+const ORBIT_UNIQUE = { color: '#5ee6e0', opacity: 0.4 }
+const ORBIT_DUPLICATE = { color: '#ffb347', opacity: 0.72 }
+const ORBIT_RESOLVED = { color: '#8a8f9c', opacity: 0.14 }
+/** A resolved duplicate stays in the sky, smaller, as a trace of the correction. */
+const RESOLVED_SCALE = 0.45
+
 /** The orbital plane leans towards the hall so the orbits read as ellipses, not lines. */
 const TILT: Vec3 = [0.62, 0.35, -0.12]
 
@@ -61,13 +71,39 @@ function bandsDrawer(base: string, band: string) {
   }
 }
 
+function drawSoftGlow(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
+  g.addColorStop(0, 'rgba(255,255,255,0.9)')
+  g.addColorStop(0.3, 'rgba(255,255,255,0.28)')
+  g.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, w, h)
+}
+
+/** FNV-1a over the session id: the same visitor always starts at the same angle. */
+function phaseOf(sessionId: string): number {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < sessionId.length; i++) {
+    hash ^= sessionId.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193) >>> 0
+  }
+  return (hash / 0x100000000) * Math.PI * 2
+}
+
+function visitorOrbit(index: number): number {
+  return VISITOR_ORBITS[index % VISITOR_ORBITS.length] + Math.floor(index / VISITOR_ORBITS.length) * 2.5
+}
+
 const plain = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, w, h)
 }
 
-function PlanetBody({ planet }: { planet: Planet }) {
-  const draw = useMemo(() => (planet.bands ? bandsDrawer(planet.color, planet.bands) : plain), [planet])
+type PlanetLook = Pick<Planet, 'size' | 'color' | 'bands' | 'ring'>
+
+function PlanetBody({ planet }: { planet: PlanetLook }) {
+  const { color, bands } = planet
+  const draw = useMemo(() => (bands ? bandsDrawer(color, bands) : plain), [color, bands])
   const map = useCanvasTexture(draw, 64, 64)
   return (
     <>
@@ -85,9 +121,77 @@ function PlanetBody({ planet }: { planet: Planet }) {
   )
 }
 
-/** Stars, the sun with its glow, and eight planets on faint orbits. Planets drift unless motion is reduced. */
+/** One visitor's planet: its orbit, its body and a soft glow. It pops in, and a resolved duplicate shrinks. */
+function VisitorPlanet({
+  visitor,
+  orbit,
+  reduced,
+  glow,
+}: {
+  visitor: SolarVisitorPlanet
+  orbit: number
+  reduced: boolean
+  glow: CanvasTexture
+}) {
+  const arm = useRef<Group>(null)
+  const body = useRef<Group>(null)
+  const phase = useMemo(() => phaseOf(visitor.sessionId), [visitor.sessionId])
+  const resolved = visitor.duplicate && visitor.resolved
+  const goal = resolved ? RESOLVED_SCALE : 1
+  const [initialScale] = useState(() => (reduced ? goal : 0.01))
+  const scale = useRef(initialScale)
+  const look = resolved ? ORBIT_RESOLVED : visitor.duplicate ? ORBIT_DUPLICATE : ORBIT_UNIQUE
+  const { appearance } = visitor
+  const width = visitor.duplicate && !resolved ? 0.12 : 0.08
+
+  useFrame(({ clock }, delta) => {
+    if (!reduced && arm.current) arm.current.rotation.y = phase + clock.elapsedTime * appearance.speed
+    if (!body.current) return
+    scale.current = reduced ? goal : scale.current + (goal - scale.current) * Math.min(1, delta * 3.5)
+    body.current.scale.setScalar(scale.current)
+  })
+
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[orbit - width, orbit + width, 160]} />
+        <meshBasicMaterial
+          color={look.color}
+          transparent
+          opacity={look.opacity}
+          side={DoubleSide}
+          depthWrite={false}
+          blending={resolved ? NormalBlending : AdditiveBlending}
+          toneMapped={false}
+          fog={false}
+        />
+      </mesh>
+      <group ref={arm} rotation={[0, phase, 0]}>
+        <group ref={body} position={[orbit, 0, 0]} scale={initialScale}>
+          <PlanetBody planet={appearance} />
+          <sprite scale={[appearance.size * 5.5, appearance.size * 5.5, 1]}>
+            <spriteMaterial
+              map={glow}
+              color={visitor.duplicate && !resolved ? '#ffb347' : appearance.color}
+              opacity={resolved ? 0.25 : 0.85}
+              blending={AdditiveBlending}
+              depthWrite={false}
+              transparent
+              toneMapped={false}
+              fog={false}
+            />
+          </sprite>
+        </group>
+      </group>
+    </group>
+  )
+}
+
+/** Stars, the sun with its glow, eight planets on faint orbits, and one glowing planet per visitor. Planets drift unless motion is reduced. */
 export default function SolarSystem({ reduced }: { reduced: boolean }) {
   const glow = useCanvasTexture(drawGlow, 256, 256)
+  const softGlow = useCanvasTexture(drawSoftGlow, 128, 128)
+  const visitors = useSolarVisitors()
   const sky = useBakedTexture(SKY_FRAG, 2048, 1024)
   const arms = useRef<(Group | null)[]>([])
   const target = useMemo(() => new Object3D(), [])
@@ -137,6 +241,9 @@ export default function SolarSystem({ reduced }: { reduced: boolean }) {
                 </group>
               </group>
             </group>
+          ))}
+          {visitors.map((visitor, i) => (
+            <VisitorPlanet key={visitor.sessionId} visitor={visitor} orbit={visitorOrbit(i)} reduced={reduced} glow={softGlow} />
           ))}
         </group>
       </group>

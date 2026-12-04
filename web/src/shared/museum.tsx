@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import { isP2PSupported } from '../p2p/support'
 import { getMuseum, getState, postExhibit, postLight } from './api'
-import type { Exhibit, ExhibitDraft, Room, RoomId, Vote } from './types'
+import { syncLivePlanetSessions } from './solarPresence'
+import type { Exhibit, ExhibitDraft, Peer, Room, RoomId, Vote } from './types'
 
-export interface Peer {
-  peerId: string
-}
+export type { Peer }
 
 export interface MuseumContextValue {
   rooms: Room[]
@@ -41,6 +41,7 @@ export function MuseumProvider({ children }: { children: ReactNode }) {
   const [litRooms, setLitRooms] = useState<RoomId[]>([])
   const [votes, setVotes] = useState<Vote[]>([])
   const [seen, setSeen] = useState<ReadonlySet<string>>(readSeen)
+  const [peers, setPeers] = useState<Peer[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -58,6 +59,50 @@ export function MuseumProvider({ children }: { children: ReactNode }) {
       .catch(() => {})
     return () => {
       cancelled = true
+    }
+  }, [])
+
+  // Présence P2P du hall : chargée à la demande (trystero reste dans un chunk paresseux), jamais en test.
+  useEffect(() => {
+    if (import.meta.env.MODE === 'test' || !isP2PSupported()) return
+    let cancelled = false
+    let presence: { close(): Promise<void> } | undefined
+    let unsubscribe: (() => void) | undefined
+    void (async () => {
+      try {
+        const p2p = await import('../p2p')
+        if (cancelled) return
+        const planetName = p2p.resolveVisitorPlanetName(window.location.search)
+        const identity = await p2p.loadOrCreateIdentity()
+        if (cancelled) return
+        const opened = await p2p.openPresence({ identity, planetName })
+        presence = opened
+        if (cancelled) {
+          void opened.close().catch(() => {})
+          return
+        }
+        const apply = (view: ReturnType<typeof opened.getView>) => {
+          setPeers(
+            view.sessions.map((s) => ({
+              peerId: s.sessionId,
+              self: s.self,
+              joinedAt: s.joinedAt,
+              participantHash: s.participantHash,
+              planetName: s.planetName,
+            })),
+          )
+          syncLivePlanetSessions(p2p.toPlanetSessions(view.sessions), view.state)
+        }
+        unsubscribe = opened.subscribe(apply)
+        apply(opened.getView())
+      } catch {
+        // Présence indisponible : le musée reste utilisable sans pairs.
+      }
+    })()
+    return () => {
+      cancelled = true
+      unsubscribe?.()
+      void presence?.close().catch(() => {})
     }
   }, [])
 
@@ -90,8 +135,8 @@ export function MuseumProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<MuseumContextValue>(
-    () => ({ rooms, exhibits, addExhibit, litRooms, lightRoom, votes, castVote, peers: [], seen, markSeen }),
-    [rooms, exhibits, addExhibit, litRooms, lightRoom, votes, castVote, seen, markSeen],
+    () => ({ rooms, exhibits, addExhibit, litRooms, lightRoom, votes, castVote, peers, seen, markSeen }),
+    [rooms, exhibits, addExhibit, litRooms, lightRoom, votes, castVote, peers, seen, markSeen],
   )
 
   return <MuseumContext.Provider value={value}>{children}</MuseumContext.Provider>

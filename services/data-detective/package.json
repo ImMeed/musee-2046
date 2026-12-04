@@ -1,0 +1,16 @@
+{
+  "name": "musee-2046-data-detective",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone deterministic Data Detective microservice (BGH challenge) — zero external npm dependencies.",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node --no-warnings=ExperimentalWarning service/src/server.js",
+    "test:engine": "node --test engine/test/engine.test.js",
+    "test:service": "node --no-warnings=ExperimentalWarning --test service/test/service.test.js",
+    "test": "npm run test:engine && npm run test:service"
+  }
+}
