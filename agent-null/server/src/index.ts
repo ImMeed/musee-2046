@@ -33,11 +33,11 @@ export default {
           headers: { "Content-Type": "text/plain; charset=utf-8", Vary: "User-Agent" } });
       }
       if (path === "/api/guard/health" && request.method === "GET")
-        return json({ status: "ok", provider: "groq", runtime: "cloudflare-worker" });
+        return json({ status: "ok", detector: "sapling", provider: "groq", runtime: "cloudflare-worker" });
       if (path === "/api/guard") {
         if (request.method !== "POST") return new Response(null,{status:405,headers:{Allow:"POST"}});
-        const { messages, telemetry, traps } = validateRequest(await readBody(request), totalRounds(env));
-        return json(await investigate(messages,env,telemetry,traps));
+        const { messages, telemetry, traps, scores } = validateRequest(await readBody(request), totalRounds(env));
+        return json(await investigate(messages,env,telemetry,traps,scores));
       }
       if (path.startsWith("/api/")) return json({ detail: "Route inconnue." },404);
       const asset = await env.ASSETS.fetch(request);

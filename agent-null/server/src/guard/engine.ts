@@ -1,8 +1,9 @@
 import { complete, LLMBusy, LLMUnavailable, type ChatMessage } from "../llm";
-import { OPENING, JUDGE_PROMPT, VERDICT_PROMPT, PROSECUTOR_PROMPT, DEFENDER_PROMPT, tacticFor } from "./prompts";
+import { OPENING, JUDGE_PROMPT, VERDICT_PROMPT, tacticFor } from "./prompts";
+import { average, detect } from "./sapling";
 import { analyse, describeTyping } from "./signals";
 import { checkTrap, constraintFor, constraintText, readTrap, type Trap } from "./traps";
-import type { Evidence, GuardEnv, GuardResult, Signal, Telemetry } from "./types";
+import type { GuardEnv, GuardResult, Signal, Telemetry } from "./types";
 
 function object(text: string): Record<string, unknown> {
   try {
@@ -17,7 +18,6 @@ function requiredText(value: unknown, max: number): string {
 }
 const optionalText = (value: unknown, max: number) =>
   typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 // Models often swap ' and ’ or collapse spaces when quoting: compare loosely, display as given.
 const loose = (s: string) => s.replace(/[’‘`]/g, "'").replace(/[«»“”]/g, '"').replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -31,8 +31,8 @@ export function totalRounds(env: GuardEnv): number {
  * The transcript as the counsel sees it (question, trap used, answer, measured typing, checked
  * trap outcome), plus every trap outcome the server verified.
  */
-function dossier(messages: ChatMessage[], telemetry: (Telemetry | null)[], traps: (Trap | null)[]) {
-  const rounds: { tour: number; question: string; technique: string; reponse: string; frappe: string; constat?: string }[] = [];
+function dossier(messages: ChatMessage[], telemetry: (Telemetry | null)[], traps: (Trap | null)[], scores: number[]) {
+  const rounds: { tour: number; question: string; technique: string; reponse: string; sapling: string; frappe: string; constat?: string }[] = [];
   const checked: { answer: number; signal: Signal }[] = [];
   let questionIndex = -1, answerIndex = 0, lastQuestion = "";
   for (const m of messages) {
@@ -43,7 +43,8 @@ function dossier(messages: ChatMessage[], telemetry: (Telemetry | null)[], traps
     if (signal) checked.push({ answer: answerIndex, signal });
     rounds.push({ tour: answerIndex + 1, question: lastQuestion,
       technique: tactic ? tactic.name : "Ouverture : anecdote libre",
-      reponse: m.content, frappe: describeTyping(m.content, telemetry[answerIndex]),
+      reponse: m.content, sapling: `${Math.round((scores[answerIndex] ?? 0) * 100)} % IA`,
+      frappe: describeTyping(m.content, telemetry[answerIndex]),
       ...(signal ? { constat: `${signal.label} : ${signal.detail}` } : {}) });
     answerIndex++;
   }
@@ -51,11 +52,11 @@ function dossier(messages: ChatMessage[], telemetry: (Telemetry | null)[], traps
 }
 
 /**
- * One JSON call. Each agent has its own model, so each has its own Groq quota (8k tokens/min on
- * the free tier). If that model is busy or returns junk, one retry on a different model.
+ * One JSON call to the judge model. If it is busy (Groq free tier: 8k tokens/min per model) or
+ * returns junk, one retry on the smaller model, which has its own quota.
  */
 async function ask(system: string, payload: unknown, model: string, env: GuardEnv, maxTokens: number) {
-  const alternate = model !== env.GROQ_MODEL ? env.GROQ_MODEL : env.GUARD_DEFENDER_MODEL;
+  const alternate = model !== env.GROQ_MODEL ? env.GROQ_MODEL : undefined;
   const models = alternate && alternate !== model ? [model, alternate] : [model];
   let lastError: unknown;
   for (const m of models) {
@@ -70,73 +71,57 @@ async function ask(system: string, payload: unknown, model: string, env: GuardEn
   throw lastError;
 }
 
-/** Each point of verified evidence moves the score this much (out of 100). */
-const STEP = 6;
-const AI_AT = 62, HUMAN_AT = 38;
-const fact = (s: Signal) => `${s.label} (${s.weight > 0 ? "+" : ""}${s.weight}) : ${s.detail}`;
+export const AI_AT = 65, HUMAN_AT = 35;
+const fact = (s: Signal) => `${s.label} : ${s.detail}`;
 const VERDICT_FR = { ai: "IA", human: "HUMAIN", inconclusive: "INCONCLUSIF" } as const;
 
 export async function investigate(messages: ChatMessage[], env: GuardEnv, telemetry: (Telemetry | null)[] = [],
-  traps: (Trap | null)[] = []): Promise<GuardResult> {
+  traps: (Trap | null)[] = [], known: (number | null)[] = []): Promise<GuardResult> {
   const total = totalRounds(env);
   const answers = messages.filter(m => m.role === "user").map(m => m.content);
   const round = answers.length;
   const uncertainty = "Une conversation courte ne prouve pas l’origine d’un texte.";
   if (!round) return { reply: OPENING, done: false, reaction: null, question: OPENING, tactic: null, trap: null,
-    round, total_rounds: total, suspicion: 50, tribunal_suspicion: 50, heuristic_suspicion: 50,
-    evidence: [], signals: [], prosecutor: "Le dossier est encore vide.",
-    defender: "Toute personne bénéficie de la présomption de mystère.",
+    round, total_rounds: total, suspicion: 50, scores: [], low_confidence: false, signals: [],
     verdict_reasoning: null, punchline: null, uncertainty, complete: false, against: [], in_favour: [] };
 
-  // 1. What the server can verify on its own: trap outcomes, keyboard, typography.
-  const { rounds, checked } = dossier(messages, telemetry, traps);
+  // 1. The score: Sapling, once per answer (earlier scores come back from the client).
+  let lowConfidence = false;
+  const scores = await Promise.all(answers.map(async (answer, i) => {
+    if (known[i] !== null && known[i] !== undefined) return known[i]!;
+    const result = await detect(answer, env.SAPLING_API_KEY);
+    if (i === round - 1) lowConfidence = result.lowConfidence;
+    return result.score;
+  }));
+  const suspicion = average(scores, answers);
+  const done = round >= total;
+  const verdict: GuardResult["verdict"] = !done ? undefined
+    : suspicion >= AI_AT ? "ai" : suspicion <= HUMAN_AT ? "human" : "inconclusive";
+
+  // 2. The guard's own observations: they make NULL sharper, but never change the score.
+  const { rounds, checked } = dossier(messages, telemetry, traps, scores);
   const signals = [...checked.map(c => c.signal), ...analyse(answers, telemetry).signals];
-  const weight = signals.reduce((sum, s) => sum + s.weight, 0);
-  const measured = clamp(Math.round(50 + weight * STEP), 3, 97);
   const lastFacts = checked.filter(c => c.answer === round - 1).map(c => fact(c.signal));
   const last = answers[round - 1], lastTyping = telemetry[round - 1];
   if (lastTyping && last.length >= 20 && lastTyping.pasted >= last.length * 0.5)
     lastFacts.push("Réponse collée d'un bloc : aucune frappe au clavier.");
-  const constats = { derniere_reponse: lastFacts, dossier: signals.map(fact) };
-
-  // 2. The tribunal: two independent counsel on two models, each rating its own case.
-  const counselInput = { tours: rounds, constats };
-  const [prosecutor, defender] = await Promise.all([
-    ask(PROSECUTOR_PROMPT, counselInput, env.GROQ_MODEL, env, 700),
-    ask(DEFENDER_PROMPT, counselInput, env.GUARD_DEFENDER_MODEL || env.GROQ_MODEL, env, 700),
-  ]);
-  const pArgument = requiredText(prosecutor.argument, 500);
-  const dArgument = requiredText(defender.argument, 500);
-  const force = (v: unknown) => typeof v === "number" && Number.isFinite(v) ? clamp(Math.round(v), 0, 10) : 5;
-  const tribunal = clamp(50 + (force(prosecutor.force) - force(defender.force)) * 5, 5, 95);
-  const looseAnswers = answers.map(loose);
-  const evidence: Evidence[] = [];
-  for (const side of [prosecutor, defender]) {
-    if (!Array.isArray(side.evidence)) throw new LLMUnavailable("Analyse IA incomplète.");
-    for (const item of side.evidence.slice(0, 3)) {
-      if (item && typeof item.quote === "string" && item.quote.trim().length > 0 && item.quote.length <= 200 &&
-          looseAnswers.some(a => a.includes(loose(item.quote))) &&
-          typeof item.observation === "string" && typeof item.weight === "number" && Number.isFinite(item.weight))
-        evidence.push({ quote: item.quote.trim(), observation: item.observation.slice(0, 300),
-          weight: clamp(Math.round(item.weight), -2, 2) });
-    }
-  }
-
-  // 3. The score and the verdict are arithmetic, not a model's opinion.
-  const suspicion = clamp(Math.round(tribunal + weight * STEP), 0, 100);
-  const done = round >= total;
-  const verdict: GuardResult["verdict"] = !done ? undefined
-    : suspicion >= AI_AT ? "ai" : suspicion <= HUMAN_AT ? "human" : "inconclusive";
+  lastFacts.unshift(`Détecteur Sapling : ${Math.round(scores[round - 1] * 100)} % IA pour cette réponse${lowConfidence ? " (texte court, confiance faible)" : ""}.`);
+  const constats = { derniere_reponse: lastFacts, observations: signals.map(fact),
+    detecteur: { moyenne_ponderee: `${suspicion} % IA`, par_reponse: scores.map(x => `${Math.round(x * 100)} %`) } };
   const against = signals.filter(s => s.weight > 0).sort((a, b) => b.weight - a.weight);
   const in_favour = signals.filter(s => s.weight < 0).sort((a, b) => a.weight - b.weight);
-  const base = { round, total_rounds: total, suspicion, tribunal_suspicion: tribunal, heuristic_suspicion: measured,
-    evidence, signals, prosecutor: pArgument, defender: dArgument };
+  const base = { round, total_rounds: total, suspicion, scores, low_confidence: lowConfidence, signals };
+  const judgeModel = env.GUARD_JUDGE_MODEL || env.GROQ_MODEL;
 
   if (done) {
-    const judge = await ask(VERDICT_PROMPT, { tours: rounds, constats, procureur: pArgument, defense: dArgument,
-      verdict_impose: VERDICT_FR[verdict!], indice_final: suspicion,
-      contre_le_visiteur: against.map(fact), pour_le_visiteur: in_favour.map(fact),
-    }, env.GUARD_JUDGE_MODEL || env.GROQ_MODEL, env, 1100);
+    // The extremes are picked here, not by the model (it misreads which number is largest).
+    const order = scores.map((x, i) => i).sort((a, b) => scores[b] - scores[a]);
+    const cite = (i: number) => `tour ${i + 1}, ${Math.round(scores[i] * 100)} % IA : « ${answers[i].slice(0, 90)}${answers[i].length > 90 ? "…" : ""} »`;
+    const judge = await ask(VERDICT_PROMPT, { tours: rounds, constats,
+      reponse_la_plus_suspecte: cite(order[0]), reponse_la_plus_humaine: cite(order[order.length - 1]),
+      verdict_impose: VERDICT_FR[verdict!], score_final: `${suspicion} % IA (seuils : IA à partir de ${AI_AT} %, HUMAIN jusqu'à ${HUMAN_AT} %)`,
+      observations_qui_font_penser_a_une_ia: against.map(fact), observations_qui_font_penser_a_un_humain: in_favour.map(fact),
+    }, judgeModel, env, 1100);
     const reasoning = requiredText(judge.reasoning, 800);
     return { ...base, reply: reasoning, done: true, verdict, reaction: optionalText(judge.reaction, 300),
       question: null, tactic: null, trap: null, verdict_reasoning: reasoning,
@@ -144,10 +129,10 @@ export async function investigate(messages: ChatMessage[], env: GuardEnv, teleme
       complete: true, against, in_favour };
   }
 
+  // 3. NULL reacts and asks the next trap question.
   const next = tacticFor(round)!;
-  const judge = await ask(JUDGE_PROMPT, { tours: rounds, constats, procureur: pArgument, defense: dArgument,
-    pieces: evidence, reponses_recues: round, total, technique_suivante: `${next.name} : ${next.goal}`,
-  }, env.GUARD_JUDGE_MODEL || env.GROQ_MODEL, env, 1100);
+  const judge = await ask(JUDGE_PROMPT, { tours: rounds, constats, reponses_recues: round, total,
+    technique_suivante: `${next.name} : ${next.goal}` }, judgeModel, env, 1100);
   let reaction = optionalText(judge.reaction, 300);
   let question = requiredText(judge.question, 300);
   let trap: Trap | null = null;

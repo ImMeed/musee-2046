@@ -48,3 +48,17 @@ Bug report: an AI game ended "inconclusive" (tribunal 55, measured 82). The judg
 | Live AI-visitor session | PASS | `evaluation/ai_conversations/ai_session_v3.json`: premise swallowed (+3), 6-word rule obeyed (+2), pasted → **ai** at 88 %, reasoning cites only real clues |
 | Verdict card in browser | PASS | headless Chromium, real final result replayed through a mocked API, no errors |
 | Genuine human session | NOT RUN | needs a person typing |
+
+## Sapling detector — 4 December 2026
+
+Detection moved from the Groq prosecutor/defence to the Sapling AI Detector. The percentage is the length-weighted average of the per-answer Sapling scores.
+
+| Check | Result | Evidence / scope |
+|---|---|---|
+| Averaging method chosen on data | DONE | per answer + length-weighted: AI 90–94 %, casual human 10 %, polished human 57 %; whole transcript as one text misclassified both ways |
+| server lint / typecheck / tests | PASS | 25 tests: each answer scored once (scores echoed), weighted average, thresholds → ai / human / inconclusive, Sapling 429 and missing key → 503, observations never change the score, judge gets the true extremes |
+| Worker bundle dry run | PASS | 31.68 KiB / gzip 11.56 KiB |
+| Live AI-visitor session | PASS | `evaluation/ai_conversations/ai_session_sapling.json`: per-answer 82 94 89 97 10 8 95 % → **ai, 85 %**; one Sapling call per round |
+| Verdict wording (live replay) | PASS | cites the true extremes (round 4, 97 %; round 6, 8 %) and a correctly directed observation |
+| UI (headless Chromium) | PASS | Sapling panel, observations panel, verdict card; no console errors |
+| Genuine human session | NOT RUN | needs a person typing |

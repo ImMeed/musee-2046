@@ -19,9 +19,10 @@ In Role A's fetch handler, handle POST /api/guard:
 Do not overwrite the team's index.ts: merge only the guard route.
 The response has the required reply/done/optional verdict plus panel diagnostics.
 
-Set GROQ_MODEL, GUARD_DEFENDER_MODEL and GUARD_JUDGE_MODEL in Wrangler vars
-(see this shell's wrangler.jsonc), GROQ_API_KEY via Wrangler secrets
+Set GROQ_MODEL and GUARD_JUDGE_MODEL in Wrangler vars (see this shell's
+wrangler.jsonc), GROQ_API_KEY and SAPLING_API_KEY via Wrangler secrets
 (or ignored .dev.vars locally), and optionally GUARD_TOTAL_ROUNDS (5–8).
+Never expose the Sapling key (or its public key) to the browser.
 Run `npm run types` after changing Wrangler configuration.
 The generated worker-configuration.d.ts is the source of binding types.
 
