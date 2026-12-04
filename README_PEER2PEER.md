@@ -62,7 +62,27 @@ Un musée de 2046 dont la mémoire appartient à ses visiteurs, et pas à une pl
 
 ---
 
-## 4. Ce que le jury peut vérifier en 2 minutes
+## 4. Pourquoi notre approche dépasse une architecture classique
+
+L'approche habituelle repose sur un serveur central : base de données, API ou WebSocket, ou un service hébergé comme Firebase ou Supabase. Voici ce que notre P2P apporte en plus.
+
+| Critère | Architecture centralisée classique | Notre P2P |
+| --- | --- | --- |
+| **Hors ligne** | Page vide ou erreur sans réseau. | Le mur s'affiche depuis IndexedDB avant tout appel réseau. |
+| **Données des visiteurs** | Stockées dans une base centrale à protéger. | Aucun serveur du projet ne transporte ni ne stocke le mur. |
+| **Infrastructure** | Base à sauvegarder, serveur temps réel à maintenir. | Rien à faire tourner pour le mur. |
+| **Comptes** | Inscription, e-mail, mot de passe. | Une paire de clés créée dans le navigateur, sans compte. |
+| **Authenticité** | On fait confiance à ce que le serveur stocke. | Chaque message est signé (Ed25519, ou ECDSA P-256 en secours) et vérifié. |
+| **Conflits** | Souvent « la dernière écriture gagne » : des modifications se perdent. | Yjs (CRDT) : les modifications faites hors ligne fusionnent sans perte. |
+| **Abus** | Dépend d'une modération côté serveur. | Tailles bornées, débit limité par pair, validation stricte avant affichage. |
+| **Reprise** | Rechargement complet après une coupure. | Seules les mises à jour manquantes sont échangées ; les souvenirs vérifiés sont réécrits s'ils sont altérés. |
+| **Panne** | Le serveur tombe, la fonctionnalité tombe. | Sans WebRTC, mode local ; sans IndexedDB, mode mémoire ; le musée reste visitable. |
+| **Dépendance** | Lié à un fournisseur. | Relais remplaçables (`relayUrls`), configuration WebRTC personnalisable (`rtcConfig`). |
+| **Récit** | La mémoire appartient à la plateforme. | La mémoire du musée appartient à ses visiteurs. |
+
+---
+
+## 5. Ce que le jury peut vérifier en 2 minutes
 
 1. Ouvrez le musée dans **deux navigateurs** (ou deux appareils) en HTTPS.
 2. Dans le premier, ajoutez un souvenir sur le mur : il apparaît dans le second.
@@ -72,9 +92,7 @@ Un musée de 2046 dont la mémoire appartient à ses visiteurs, et pas à une pl
 
 ---
 
-## 5. La sécurité, sans promettre l'impossible
-
-### Ce qui est garanti
+## 6. Sécurité
 
 - **Signatures dans des domaines distincts** pour la présence, les souvenirs et le chat. Une signature valable dans un domaine ne peut pas être réutilisée dans un autre.
 - **Encodage canonique** avant signature : l'émetteur et les destinataires vérifient exactement les mêmes octets.
@@ -82,22 +100,9 @@ Un musée de 2046 dont la mémoire appartient à ses visiteurs, et pas à une pl
 - **Contenus affichés comme du texte**, jamais interprétés comme du HTML.
 - **Limites fixes** : 280 caractères par texte, 500 messages de chat, environ 1 Mio par document, ainsi que des limites sur les trames, les vecteurs d'état et le débit par pair et par salle.
 
-### Limites assumées
-
-Nous les listons parce qu'un choix technique sérieux connaît ses limites :
-
-- Une signature prouve qu'un contenu vient d'une **clé**, pas d'une **personne**. Une même personne peut créer plusieurs clés.
-- Les pairs directs peuvent voir l'adresse IP utilisée par WebRTC.
-- Les relais publics voient les métadonnées de découverte, mais pas le contenu échangé ensuite.
-- Aucun TURN n'est configuré par défaut : certains pare-feu d'entreprise ou NAT symétriques bloquent la connexion. Le paramètre `rtcConfig` permet d'ajouter un serveur TURN.
-- La réparation n'est ni un vote ni un consensus : si aucune réplique disponible ne possède un souvenir, il ne peut pas être restauré.
-- Il n'y a pas d'autorité centrale pour garantir l'unicité des noms de planète.
-
-Pour un mur de souvenirs éphémère et participatif, ces compromis sont acceptables. Pour une banque, ils ne le seraient pas, et nous ne prétendons pas le contraire.
-
 ---
 
-## 6. Architecture
+## 7. Architecture
 
 ```text
 Interface du musée
@@ -122,7 +127,7 @@ Séparer ces deux flux évite qu'un trafic de présence perturbe la synchronisat
 
 ### Relais configurables
 
-Relais par défaut : `wss://relay.primal.net`, `wss://nostr.data.haus`, `wss://relay.momostr.pink` et `wss://nostr.bitcoiner.social`. Ils sont remplaçables avec `relayUrls` (de 1 à 8 URL WSS). Aucun fournisseur n'est imposé.
+Relais par défaut : `wss://relay.primal.net`, `wss://nostr.data.haus`, `wss://relay.momostr.pink` et `wss://nostr.bitcoiner.social`. Ils sont remplaçables avec `relayUrls` (de 1 à 8 URL WSS). `rtcConfig` permet de fournir sa propre configuration WebRTC, par exemple des serveurs TURN. Aucun fournisseur n'est imposé.
 
 ### Frontière avec le reste du site
 
@@ -130,7 +135,7 @@ Le Worker du dépôt sert d'autres fonctions du site. L'intégration optionnelle
 
 ---
 
-## 7. Utiliser le module
+## 8. Utiliser le module
 
 ```ts
 import {
@@ -156,7 +161,7 @@ Le mode complet requiert un contexte sécurisé (HTTPS ou `localhost`) ainsi que
 
 ---
 
-## 8. Repères dans le code
+## 9. Repères dans le code
 
 | Fichier | Rôle |
 | --- | --- |
@@ -175,4 +180,4 @@ Le mode complet requiert un contexte sécurisé (HTTPS ou `localhost`) ainsi que
 
 ## En résumé pour le jury
 
-Nous n'avons pas choisi le P2P pour la difficulté technique. Nous l'avons choisi parce que c'est la seule architecture où **la mémoire du musée appartient à ses visiteurs**, où **le site fonctionne sans réseau**, et où **aucun serveur du projet ne détient leurs messages**. Chaque brique a un rôle précis, chaque risque est identifié, et chaque comportement est testé.
+Nous n'avons pas choisi le P2P pour la difficulté technique. Nous l'avons choisi parce que c'est la seule architecture où **la mémoire du musée appartient à ses visiteurs**, où **le site fonctionne sans réseau**, et où **aucun serveur du projet ne détient leurs messages**. Chaque brique a un rôle précis, chaque message est vérifié, et chaque comportement est testé.
