@@ -34,16 +34,66 @@ du musée à partir des votes des visiteurs et permet de **contrôler** ce class
 
 ## P2P et instantané de contrôle
 
-Les votes circulent **de navigateur à navigateur** (trystero, via `useMuseum()` ; tant que la
-couche P2P n'est pas branchée, ce sont des votes locaux de même forme) ; notre Worker Cloudflare
-ne les relaie jamais. Le contrôle ne change rien à ce principe : au moment du clic, le navigateur
-envoie lui-même une **copie figée** des votes au microservice Data Detective (CORS, `fetch` natif,
-délai 4 s). Le microservice ne reçoit donc que l'instantané contrôlé, jamais le flux de votes,
-et ne modifie pas les données sources (`sourceDataPreserved`). Le `proofHash` est recalculé
-à chaque relecture : un instantané altéré serait refusé.
+### Synchronisation des votes signés (`openVotes`)
 
-Limites : la confiance repose sur le `peerId` annoncé par chaque pair (pas d'identité forte) ;
-seules les revues et décisions sont persistées, pas les votes eux-mêmes.
+Les votes circulent **de navigateur à navigateur** ; notre Worker Cloudflare ne les relaie jamais.
+`useMuseum()` (`web/src/shared/museum.tsx`) ouvre la salle de votes avec `openVotes({ identity })`
+(`web/src/p2p/votes.ts`) dès que le navigateur le permet (`isP2PSupported()` : HTTPS, IndexedDB,
+WebRTC, Web Crypto) :
+
+- **Salle** : Yjs `hof-votes`, `appId` Trystero `ndi2026-musee-2046`, persistée dans IndexedDB
+  `musee-2046-room-v1-hof-votes`. Découverte par 4 relais Nostr publics, données en WebRTC direct.
+- **Vote signé** : `castVote(exhibitId)` crée `{ voteId, roomId, exhibitId, authorKey, at, signature }`.
+  La signature (Ed25519, ou ECDSA P-256 en repli) couvre
+  `["musee-2046-vote-v1", voteId, roomId, exhibitId, at]` avec la clé non extractible du navigateur.
+- **Contrôle à la réception** : schéma strict (champ inconnu = rejet), pièce connue, horodatage ≤ 24 h
+  dans le futur, signature vérifiée. Les rejets sont comptés (`rejectedRecords`).
+- **Immuable** : un vote vérifié effacé ou écrasé par un pair est réécrit par les autres répliques.
+- **Doublons gardés exprès** : deux votes de la même clé sur la même pièce restent dans la salle. Les
+  dédupliquer est le travail de Data Detective (`rank_dedupe_votes`), et l'écart est la démonstration.
+- **Limites** : 20 votes par minute et par appareil ; salle plafonnée sous 1 Mio.
+- **Sans P2P** (tests, HTTP, navigateur ancien, quota ou fermeture) : le vote reste local, avec
+  `peerId: "local"`, et compte quand même sur cet appareil.
+
+`useMuseum()` remplace chaque `authorKey` par son SHA-256 (`hashParticipant`), la même valeur que la
+présence. Le panneau ne voit donc jamais de clé publique.
+
+### Pseudonymisation par instantané avant `POST /api/v1/reviews`
+
+Au clic sur **Rejouer un doublon** ou **Contrôler les doublons détectés**, le panneau fige les votes,
+les trie dans l'ordre du moteur (`at`, puis `voteId` par points de code) et remplace chaque visiteur par
+`p1`, `p2`, … dans l'ordre de son premier vote (`pseudonymize` dans `Panel.tsx`). Seuls
+`voteId`, `exhibitId`, `peerId` (`p1`…), `at` sont envoyés, avec `items` (`{ id, title }`) et
+`config: { unit: "votes" }` :
+
+```json
+{
+  "caseId": "case-hof-ranking",
+  "ruleType": "rank_dedupe_votes",
+  "items": [{ "id": "vaccins-arnm-covid-19", "title": "Les vaccins à ARNm contre la Covid-19" }],
+  "records": [
+    { "voteId": "v1", "exhibitId": "vaccins-arnm-covid-19", "peerId": "p1", "at": 1796356800000 },
+    { "voteId": "v4", "exhibitId": "vaccins-arnm-covid-19", "peerId": "p1", "at": 1796356803000 }
+  ],
+  "config": { "unit": "votes" }
+}
+```
+
+- Un `p1` ne vaut que pour **cet** instantané : ni le SHA-256, ni la clé publique, ni l'identifiant WebRTC
+  ne quittent le navigateur.
+- Les mêmes votes donnent toujours les mêmes pseudonymes, donc le même `proofHash` et le même `reviewId`
+  (`rev_` + 32 hex) : renvoyer un instantané identique répond `200` + `Idempotent-Replayed: true`.
+- La librairie offre la même transformation, directement sur les votes signés :
+  `pseudonymizeVotes(votes)` et `toRankingSnapshot(view, items)` (`web/src/p2p/votes.ts`), qui
+  construisent le corps complet ci-dessus.
+
+Le microservice ne reçoit donc que l'instantané contrôlé, jamais le flux de votes, par un `fetch` du
+navigateur (CORS, délai 4 s). Il ne modifie pas les données sources (`sourceDataPreserved`) et
+recalcule le `proofHash` à chaque relecture : un instantané altéré serait refusé.
+
+Limites : une clé = un navigateur, pas une personne (effacer le stockage crée un nouveau votant) ;
+`at` est déclaré par chaque pair ; seules les revues et décisions sont persistées par le service, les
+votes eux-mêmes restent dans l'IndexedDB des visiteurs.
 
 ## Configuration
 
@@ -62,8 +112,14 @@ Indicateur en haut du panneau :
 | Service joignable | `Microservice Data Detective : connecté` |
 | Réseau coupé / délai dépassé | `Mode local hors ligne : décision non persistée` (repli sur le calcul local) |
 
-Le microservice se lance depuis le dépôt Data Detective : `npm run start:service`
-(port 4000 par défaut, `CORS_ORIGIN` pour restreindre l'origine autorisée).
+Le microservice est dans ce dépôt : `cd services/data-detective && npm start`
+(Node ≥ 22.5, port 4000 par défaut, `CORS_ORIGIN` pour restreindre l'origine autorisée). Voir
+[`services/data-detective/README.md`](../../../../services/data-detective/README.md) et le catalogue des routes dans
+[`documentation/MICROSERVICES_AND_ENDPOINTS.md`](../../../../documentation/MICROSERVICES_AND_ENDPOINTS.md).
+
+Le P2P des votes ne demande aucune configuration : il démarre seul sur HTTPS (ou `localhost`).
+Relais par défaut : `wss://relay.primal.net`, `wss://nostr.data.haus`, `wss://relay.momostr.pink`,
+`wss://nostr.bitcoiner.social` (signalisation seulement).
 
 ## Parcours jury (2 minutes)
 

@@ -41,6 +41,16 @@ export interface Vote {
   at: number
 }
 
+/** A browser present in the hall. Without P2P the list stays empty. */
+export interface Peer {
+  peerId: string
+  /** This browser's own session. */
+  readonly self?: boolean
+  readonly joinedAt?: number
+  /** SHA-256 of the session's public key: one value per browser profile ("une âme"). */
+  readonly participantHash?: string
+}
+
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant'
   content: string

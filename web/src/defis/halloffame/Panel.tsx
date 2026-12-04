@@ -93,6 +93,23 @@ function sortVotes(votes: readonly Vote[]): Vote[] {
     .sort((a, b) => a.at - b.at || compareCodePoints(a.voteId, b.voteId))
 }
 
+/**
+ * Replaces each visitor id with `p1`, `p2`, ... in order of their first vote, so raw
+ * visitor hashes or keys never reach the Data Detective. `votes` must already be in
+ * engine order; the same set of votes always gets the same labels.
+ */
+function pseudonymize(votes: readonly Vote[]): Vote[] {
+  const labels = new Map<string, string>()
+  return votes.map((vote) => {
+    let peerId = labels.get(vote.peerId)
+    if (peerId === undefined) {
+      peerId = `p${labels.size + 1}`
+      labels.set(vote.peerId, peerId)
+    }
+    return { ...vote, peerId }
+  })
+}
+
 function localView(exhibits: readonly Exhibit[], votes: Vote[], duplicate: Vote | null, mode: CheckView['mode']): CheckView {
   const check = checkDuplicates(exhibits, votes)
   return {
@@ -409,7 +426,7 @@ export default function Panel({ onClose }: { onClose: () => void }) {
   function runCheck(duplicate: Vote | null) {
     if (savingRef.current) return
     const items = toItems(exhibits)
-    const records = sortVotes(duplicate ? [...effectiveVotes, duplicate] : effectiveVotes)
+    const records = pseudonymize(sortVotes(duplicate ? [...effectiveVotes, duplicate] : effectiveVotes))
     const remote = enabled && items.length > 0
     const token = ++checkToken.current
     setCheck(localView(exhibits, records, duplicate, remote ? 'pending' : 'local'))

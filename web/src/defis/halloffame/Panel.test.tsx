@@ -241,6 +241,28 @@ describe('Panel (connected to the Data Detective microservice)', () => {
     expect(rowsOf(screen.getByRole('list', { name: /^Après/ }))[0]).toMatch(/Béta.*2 votes/)
   })
 
+  test('raw visitor hashes are relabelled p1, p2, … in first-vote order before reaching the Data Detective', async () => {
+    const alice = 'f'.repeat(64)
+    const bob = 'a'.repeat(64)
+    museum.votes = [
+      { voteId: 'w3', exhibitId: 'a', peerId: alice, at: 3000 },
+      { voteId: 'w2', exhibitId: 'b', peerId: bob, at: 2000 },
+      { voteId: 'w1', exhibitId: 'b', peerId: alice, at: 1000 },
+    ]
+    fakeService()
+    render(<Panel onClose={() => {}} />)
+    expect(await screen.findByText('Microservice Data Detective : connecté')).toBeTruthy()
+    replay()
+    const [, records] = api.createRankingReview.mock.calls[0] as [unknown, Vote[]]
+    expect(records).toEqual([
+      { voteId: 'w1', exhibitId: 'b', peerId: 'p1', at: 1000 },
+      { voteId: 'w2', exhibitId: 'b', peerId: 'p2', at: 2000 },
+      { voteId: 'w3', exhibitId: 'a', peerId: 'p1', at: 3000 },
+      { voteId: 'w3-doublon-1', exhibitId: 'a', peerId: 'p1', at: 3000 },
+    ])
+    expect(JSON.stringify(api.createRankingReview.mock.calls)).not.toMatch(/f{64}|a{64}/)
+  })
+
   test('accepting with an empty reason persists the explicit default motif', async () => {
     fakeService()
     render(<Panel onClose={() => {}} />)

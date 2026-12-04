@@ -48,7 +48,7 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
 export default function Hall() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
-  const { rooms, exhibits, votes, seen } = useMuseum()
+  const { rooms, exhibits, votes, seen, peers } = useMuseum()
   const root = useRef<HTMLDivElement>(null)
   const active = defis.find((d) => d.id === params.get('defi')) ?? null
   const activeId = active?.id ?? null
@@ -121,6 +121,12 @@ export default function Hall() {
         <p className="font-mono text-xs tracking-[0.25em] text-bone-dim uppercase">Hall · 2046</p>
         <h1 className="mt-3 font-display text-5xl leading-none font-bold tracking-tight sm:text-7xl">Musée 2046</h1>
         <p className="mt-3 max-w-md text-bone-dim">Vos souvenirs du futur s'effacent. Approchez un objet.</p>
+        {peers.length > 0 && (
+          <p className="mt-4 font-mono text-xs tracking-[0.2em] text-bone-dim uppercase">
+            <span className="text-amber tabular-nums">{peers.length}</span> {peers.length > 1 ? 'âmes' : 'âme'} dans le hall · une âme = un
+            navigateur
+          </p>
+        )}
       </header>
       {webgl && (
         <button
