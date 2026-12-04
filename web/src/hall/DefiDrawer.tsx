@@ -3,7 +3,8 @@ import type { DefiEntry } from '../defis/registry'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
 
-export default function DefiDrawer({ defi, onClose }: { defi: DefiEntry; onClose: () => void }) {
+/** `scene`: the 3D hall stays fully visible beside the drawer, without the dimming backdrop. */
+export default function DefiDrawer({ defi, scene = false, onClose }: { defi: DefiEntry; scene?: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -41,14 +42,14 @@ export default function DefiDrawer({ defi, onClose }: { defi: DefiEntry; onClose
   }, [onClose])
 
   return (
-    <div className="drawer-backdrop fixed inset-0 z-20 flex justify-end">
+    <div className={`fixed inset-0 z-20 flex justify-end ${scene ? 'pointer-events-none' : 'drawer-backdrop'}`}>
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label={defi.label}
         tabIndex={-1}
-        className="drawer-panel flex h-full w-full flex-col border-l border-night-3 bg-night-2 text-bone shadow-[0_0_60px_rgb(10_15_28/0.8)] focus:outline-none md:w-[480px]"
+        className="drawer-panel pointer-events-auto flex h-full w-full flex-col border-l border-night-3 bg-night-2 text-bone shadow-[0_0_60px_rgb(10_15_28/0.8)] focus:outline-none md:w-[480px]"
       >
         <div className="flex shrink-0 items-center justify-between gap-4 border-b border-night-3 px-4 py-3 sm:px-6">
           <p className="micro truncate">Défi · {defi.label}</p>

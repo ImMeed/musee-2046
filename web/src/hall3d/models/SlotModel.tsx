@@ -11,9 +11,10 @@ interface SlotModelProps {
   slot: Slot
   fallback: ReactNode
   onLoad?: (scene: Object3D, animations: AnimationClip[], entry: ModelEntry) => void
+  onFail?: () => void
 }
 
-class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+class ModelBoundary extends Component<{ fallback: ReactNode; onFail?: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
 
   static getDerivedStateFromError() {
@@ -22,6 +23,7 @@ class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode
 
   componentDidCatch(error: Error, _info: ErrorInfo) {
     console.warn('Hall model failed to load, using its stand-in:', error.message)
+    this.props.onFail?.()
   }
 
   render() {
@@ -93,11 +95,11 @@ function LoadedModel({ entry, onLoad }: { entry: ModelEntry; onLoad: SlotModelPr
 }
 
 /** Renders the slot's GLB from the manifest; the stand-in shows while loading, when unlisted, or if the file fails. */
-export default function SlotModel({ slot, fallback, onLoad }: SlotModelProps) {
+export default function SlotModel({ slot, fallback, onLoad, onFail }: SlotModelProps) {
   const entry = useManifest().get(slot)
   if (!entry) return <>{fallback}</>
   return (
-    <ModelBoundary key={entry.file} fallback={fallback}>
+    <ModelBoundary key={entry.file} fallback={fallback} onFail={onFail}>
       <Suspense fallback={fallback}>
         <LoadedModel entry={entry} onLoad={onLoad} />
       </Suspense>

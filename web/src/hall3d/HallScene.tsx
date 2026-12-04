@@ -2,17 +2,19 @@ import type { ReactNode } from 'react'
 import { useGuardMood } from '../shared/guardMood'
 import { ROOM_IDS } from '../shared/types'
 import type { Exhibit, RoomId } from '../shared/types'
-import CameraRig from './CameraRig'
-import Architecture, { CEILING, WALL_RADIUS, Wing } from './scene/Architecture'
+import Architecture from './scene/Architecture'
 import DefiProp from './scene/DefiProps'
 import Highlight from './scene/Highlight'
+import Lighting from './scene/Lighting'
 import Sentinel from './scene/Sentinel'
-import { hallFog } from './scene/fog'
-import { NIGHT, NIGHT_3, TargetGroup } from './scene/kit'
+import SolarSystem from './scene/SolarSystem'
+import { TargetGroup } from './scene/kit'
+import { WingPiece } from './scene/WingPiece'
 import { positionOf, targetKey } from './targets'
 import type { HallTarget } from './targets'
 
-const FOG = hallFog(WALL_RADIUS, CEILING)
+/** Deep space seen through the glass; the sky dome paints over it. */
+const SPACE = '#050816'
 
 export interface HallSceneProps {
   /** Wings and défi objects to draw; highlights come from `highlights`. */
@@ -26,6 +28,8 @@ export interface HallSceneProps {
   quality: 'high' | 'low'
   onHover: (key: string | null) => void
   onSelect: (t: HallTarget) => void
+  /** The camera rig, which the hall drives from the page scroll. */
+  rig?: ReactNode
 }
 
 export default function HallScene({
@@ -38,6 +42,7 @@ export default function HallScene({
   quality,
   onHover,
   onSelect,
+  rig,
 }: HallSceneProps) {
   const mood = useGuardMood()
   const focusedKey = focused && targetKey(focused)
@@ -66,12 +71,12 @@ export default function HallScene({
 
   return (
     <>
-      <color attach="background" args={[NIGHT]} />
-      <fog attach="fog" args={[NIGHT, FOG.near, FOG.far]} />
-      <hemisphereLight args={[NIGHT_3, NIGHT, 0.9]} />
-      <Architecture pedestals={shown.map((s) => s.room)} reduced={reduced} quality={quality} />
+      <color attach="background" args={[SPACE]} />
+      <Lighting />
+      <SolarSystem reduced={reduced} />
+      <Architecture pedestals={shown.map((s) => s.room)} quality={quality} />
       {targets.map((t) => {
-        if (t.kind === 'wing') return place(t, <Wing room={t.room} />)
+        if (t.kind === 'wing') return place(t, <WingPiece room={t.room} reduced={reduced} />)
         if (t.kind !== 'defi') return null
         if (t.id === 'guard') return place(t, <Sentinel mood={mood} hot={isHot(t)} reduced={reduced} />)
         return place(t, <DefiProp id={t.id} />)
@@ -82,7 +87,7 @@ export default function HallScene({
           <Highlight exhibit={exhibit} room={room} seen={seen.has(exhibit.id)} reduced={reduced} />,
         ),
       )}
-      <CameraRig focused={focused} reduced={reduced} />
+      {rig}
     </>
   )
 }

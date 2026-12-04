@@ -15,7 +15,7 @@ export const PARALLAX_MAX = (2 * Math.PI) / 180
 function focusOf(t: HallTarget): { height: number; distance: number } {
   if (t.kind === 'wing') return { height: 2, distance: 5 }
   if (t.kind === 'highlight') return { height: 1.2, distance: 2.8 }
-  if (t.id === 'guard') return { height: 4.2, distance: 6.5 }
+  if (t.id === 'guard') return { height: 2.2, distance: 4.6 }
   return { height: 1.4, distance: 3 }
 }
 

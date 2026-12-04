@@ -38,10 +38,14 @@ describe('layout', () => {
     for (let i = 1; i < angles.length; i++) expect(angles[i]).toBeGreaterThan(angles[i - 1])
   })
 
-  it('stands each pedestal 1.8 in front of its arch, towards the centre', () => {
+  it("stands each pedestal in front of its wing, off to the visitor's right so the piece stays visible", () => {
     for (const room of ROOM_IDS) {
-      expect(flat(PEDESTAL_POSITIONS[room], WING_POSITIONS[room])).toBeCloseTo(1.8)
-      expect(flat(PEDESTAL_POSITIONS[room], HALL_CENTRE)).toBeCloseTo(7.5 - 1.8)
+      const w = WING_POSITIONS[room]
+      const p = PEDESTAL_POSITIONS[room]
+      expect(flat(p, HALL_CENTRE)).toBeCloseTo(5.5)
+      const out = [(w[0] - HALL_CENTRE[0]) / 7.5, (w[2] - HALL_CENTRE[2]) / 7.5]
+      const side = (p[0] - HALL_CENTRE[0]) * -out[1] + (p[2] - HALL_CENTRE[2]) * out[0]
+      expect(side).toBeGreaterThan(1)
     }
   })
 

@@ -23,7 +23,9 @@ export function targetKey(t: HallTarget): string {
 export const HALL_CENTRE: Vec3 = [0, 0, -3]
 
 const WING_RADIUS = 7.5
-const PEDESTAL_INSET = 1.8
+/** Each highlight stands beside its wing's piece, to the visitor's right, so it never hides the piece. */
+const PEDESTAL_RADIUS = 5.5
+const PEDESTAL_SIDE = 12
 const DEFI_RADIUS = 7.2
 const WING_SPREAD = 70
 
@@ -35,11 +37,11 @@ function onRing(radius: number, deg: number): Vec3 {
 
 const wingAngle = (i: number) => -WING_SPREAD + (2 * WING_SPREAD * i) / (ROOM_IDS.length - 1)
 
-const byRoom = (radius: number) =>
-  Object.fromEntries(ROOM_IDS.map((room, i) => [room, onRing(radius, wingAngle(i))])) as Record<RoomId, Vec3>
+const byRoom = (radius: number, turn = 0) =>
+  Object.fromEntries(ROOM_IDS.map((room, i) => [room, onRing(radius, wingAngle(i) + turn)])) as Record<RoomId, Vec3>
 
 export const WING_POSITIONS = byRoom(WING_RADIUS)
-export const PEDESTAL_POSITIONS = byRoom(WING_RADIUS - PEDESTAL_INSET)
+export const PEDESTAL_POSITIONS = byRoom(PEDESTAL_RADIUS, PEDESTAL_SIDE)
 
 /** Midway between neighbouring arches. */
 const between = (i: number) => (wingAngle(i) + wingAngle(i + 1)) / 2

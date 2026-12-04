@@ -1,10 +1,10 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { Ref } from 'react'
-import { CatmullRomCurve3, DoubleSide, Object3D, Vector3 } from 'three'
+import { CatmullRomCurve3, CylinderGeometry, DoubleSide, LatheGeometry, Object3D, TubeGeometry, Vector2, Vector3 } from 'three'
 import type { Group, InstancedMesh, MeshStandardMaterial } from 'three'
 import type { RoomId } from '../../shared/types'
 import { ROOM_SYMBOL } from '../highlights'
-import { AMBER, AMBER_DEEP, BONE, FUTURE, Glow, MEMORY, MONO, NIGHT, NIGHT_2, NIGHT_3, Solid } from './kit'
+import { AMBER, BONE, Brass, FUTURE, Glow, MEMORY, MONO, NIGHT, NIGHT_2, NIGHT_3, Solid, TRAVERTINE } from './kit'
 import { hash, useCanvasTexture } from './util'
 
 /* ---------- défi props (geometry moved from the old HallScene) ---------- */
@@ -198,7 +198,7 @@ export function BenchStandIn() {
     <>
       <mesh position={[0, 0.45, 0]}>
         <boxGeometry args={[2.2, 0.1, 0.6]} />
-        <Solid color={NIGHT_3} rough={0.6} />
+        <meshStandardMaterial color="#4a3324" roughness={0.55} />
       </mesh>
       {[-0.9, 0.9].map((x) => (
         <mesh key={x} position={[x, 0.2, 0]}>
@@ -230,41 +230,69 @@ export function RopeStandIn() {
       {[-ROPE_HALF, ROPE_HALF].map((x) => (
         <group key={x} position={[x, 0, 0]}>
           <mesh position={[0, 0.02, 0]}>
-            <cylinderGeometry args={[0.14, 0.16, 0.04, 12]} />
-            <meshStandardMaterial color={AMBER_DEEP} roughness={0.35} metalness={0.8} />
+            <cylinderGeometry args={[0.14, 0.16, 0.04, 40]} />
+            <Brass />
           </mesh>
           <mesh position={[0, 0.45, 0]}>
-            <cylinderGeometry args={[0.025, 0.025, 0.86, 8]} />
-            <meshStandardMaterial color={AMBER_DEEP} roughness={0.35} metalness={0.8} />
+            <cylinderGeometry args={[0.022, 0.026, 0.86, 24]} />
+            <Brass />
           </mesh>
           <mesh position={[0, 0.9, 0]}>
-            <sphereGeometry args={[0.045, 10, 8]} />
-            <meshStandardMaterial color={AMBER} roughness={0.3} metalness={0.8} />
+            <sphereGeometry args={[0.045, 24, 16]} />
+            <Brass rough={0.25} />
           </mesh>
         </group>
       ))}
       <mesh>
-        <tubeGeometry args={[curve, 16, 0.022, 6]} />
-        <meshStandardMaterial color={AMBER_DEEP} roughness={0.9} />
+        <tubeGeometry args={[curve, 48, 0.024, 12]} />
+        <meshPhysicalMaterial color="#6e1420" roughness={0.9} sheen={1} sheenColor="#d0485a" sheenRoughness={0.5} />
       </mesh>
     </>
   )
 }
 
+const FLUTES = 20
+
+/** A tapered shaft with concave flutes, carved by pushing the surface in along each groove. */
+function useFlutedShaft(height: number) {
+  return useMemo(() => {
+    const g = new CylinderGeometry(0.26, 0.3, height, FLUTES * 4, 1, true)
+    const pos = g.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i)
+      const z = pos.getZ(i)
+      const k = 1 - 0.035 * Math.max(0, Math.cos(Math.atan2(z, x) * FLUTES))
+      pos.setX(i, x * k)
+      pos.setZ(i, z * k)
+    }
+    g.computeVertexNormals()
+    return g
+  }, [height])
+}
+
 export function ColumnStandIn({ height }: { height: number }) {
+  const shaft = useFlutedShaft(height - 0.7)
+  const stone = <meshStandardMaterial color={TRAVERTINE} roughness={0.72} />
   return (
     <>
-      <mesh position={[0, 0.15, 0]}>
-        <boxGeometry args={[0.8, 0.3, 0.8]} />
-        <Solid color={NIGHT_3} />
+      <mesh position={[0, 0.12, 0]}>
+        <boxGeometry args={[0.82, 0.24, 0.82]} />
+        {stone}
       </mesh>
-      <mesh position={[0, height / 2, 0]}>
-        <cylinderGeometry args={[0.26, 0.3, height - 0.6, 12]} />
-        <Solid color={NIGHT_3} rough={0.7} />
+      <mesh position={[0, 0.3, 0]}>
+        <cylinderGeometry args={[0.32, 0.38, 0.12, 48]} />
+        {stone}
       </mesh>
-      <mesh position={[0, height - 0.15, 0]}>
-        <boxGeometry args={[0.8, 0.3, 0.8]} />
-        <Solid color={NIGHT_3} />
+      <mesh position={[0, height / 2, 0]} geometry={shaft}>
+        {stone}
+      </mesh>
+      <mesh position={[0, height - 0.32, 0]}>
+        <cylinderGeometry args={[0.38, 0.27, 0.16, 48]} />
+        {stone}
+      </mesh>
+      <mesh position={[0, height - 0.12, 0]}>
+        <boxGeometry args={[0.86, 0.24, 0.86]} />
+        {stone}
       </mesh>
     </>
   )
@@ -279,27 +307,33 @@ export function DisplayCaseStandIn() {
     <>
       <mesh position={[0, PEDESTAL_H / 2, 0]}>
         <boxGeometry args={[0.8, PEDESTAL_H, 0.8]} />
-        <Solid color={NIGHT_2} />
+        <meshStandardMaterial color="#d6cab4" roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.03, 0]}>
+        <boxGeometry args={[0.84, 0.06, 0.84]} />
+        <Solid />
       </mesh>
       <mesh position={[0, PEDESTAL_H + 0.01, 0]}>
         <boxGeometry args={[0.86, 0.02, 0.86]} />
-        <Glow color={AMBER} base={0.5} />
+        <Brass />
       </mesh>
       <mesh position={[0, PEDESTAL_H + CASE_H / 2 + 0.02, 0]}>
         <boxGeometry args={[0.72, CASE_H, 0.72]} />
         <meshPhysicalMaterial
-          color={BONE}
+          color="#eaf4f6"
           transparent
-          opacity={0.1}
-          roughness={0.05}
-          metalness={0.1}
+          opacity={0.12}
+          roughness={0.02}
+          metalness={0}
           clearcoat={1}
+          clearcoatRoughness={0.02}
+          envMapIntensity={1.6}
           depthWrite={false}
         />
       </mesh>
       <mesh position={[0, PEDESTAL_H + CASE_H + 0.04, 0]}>
         <boxGeometry args={[0.74, 0.03, 0.74]} />
-        <Glow color={BONE} base={0.35} />
+        <Brass />
       </mesh>
     </>
   )
@@ -430,96 +464,125 @@ export interface SentinelRefs {
   visor: Ref<MeshStandardMaterial>
 }
 
-const ARMOUR = NIGHT_3
+/** Patinated bronze: the guardian reads as a cast statue, not a toy robot. */
+const BRONZE = '#8a6a48'
 
-function Limb({ x, y, rt, rb, h, z = 0 }: { x: number; y: number; rt: number; rb: number; h: number; z?: number }) {
-  return (
-    <mesh position={[x, y, 0]} rotation={[0, 0, z]}>
-      <cylinderGeometry args={[rt, rb, h, 6]} />
-      <Solid color={ARMOUR} rough={0.55} />
-    </mesh>
+const ROBE_PROFILE = [
+  [0, 0],
+  [0.96, 0],
+  [0.99, 0.06],
+  [0.92, 0.45],
+  [0.8, 1.35],
+  [0.67, 2.3],
+  [0.63, 2.7],
+  [0.72, 3.2],
+  [0.9, 3.62],
+  [0.93, 3.78],
+  [0.72, 4.02],
+  [0.36, 4.18],
+  [0.29, 4.3],
+  [0, 4.32],
+].map(([x, y]) => new Vector2(x, y))
+
+const FOLDS = 9
+
+/** A lathe-turned robe with drapery folds that fade towards the shoulders. */
+function useRobe() {
+  return useMemo(() => {
+    const g = new LatheGeometry(ROBE_PROFILE, 96)
+    const pos = g.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i)
+      const y = pos.getY(i)
+      const z = pos.getZ(i)
+      const a = Math.atan2(z, x)
+      const fold = 1 + 0.045 * Math.sin(a * FOLDS + Math.sin(y * 1.3)) * Math.max(0, 1 - y / 3.4)
+      pos.setXYZ(i, x * fold, y, z * fold * 0.72)
+    }
+    g.computeVertexNormals()
+    return g
+  }, [])
+}
+
+function sleeve(side: number) {
+  return new TubeGeometry(
+    new CatmullRomCurve3([
+      new Vector3(side * 0.74, 3.62, 0.02),
+      new Vector3(side * 0.7, 3.1, 0.22),
+      new Vector3(side * 0.46, 2.78, 0.5),
+      new Vector3(side * 0.12, 2.66, 0.62),
+    ]),
+    32,
+    0.15,
+    16,
   )
 }
 
-function Joint({ x, y, r }: { x: number; y: number; r: number }) {
-  return (
-    <mesh position={[x, y, 0]}>
-      <icosahedronGeometry args={[r, 0]} />
-      <Solid rough={0.5} />
-    </mesh>
-  )
-}
-
-/** Faceted low-poly robot guard, ~5.4 units tall, origin at its feet. */
+/** A hooded bronze guardian holding a staff, ~5 units tall, origin at its feet. */
 export function SentinelStandIn({ body, head, scanner, visor }: SentinelRefs) {
+  const robe = useRobe()
+  const sleeves = useMemo(() => [sleeve(-1), sleeve(1)], [])
+  const bronze = <meshPhysicalMaterial color={BRONZE} metalness={0.75} roughness={0.42} clearcoat={0.3} clearcoatRoughness={0.35} />
+  const gilt = <meshPhysicalMaterial color="#c99a4b" metalness={1} roughness={0.3} />
   return (
     <group ref={body}>
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          <mesh position={[s * 0.42, 0.125, 0.08]}>
-            <boxGeometry args={[0.55, 0.25, 0.85]} />
-            <Solid color={ARMOUR} rough={0.55} />
-          </mesh>
-          <Limb x={s * 0.42} y={0.825} rt={0.22} rb={0.3} h={1.15} />
-          <Joint x={s * 0.42} y={1.4} r={0.27} />
-          <Limb x={s * 0.42} y={1.925} rt={0.34} rb={0.26} h={1.05} />
-          <Joint x={s * 1.18} y={4.1} r={0.4} />
-          <Limb x={s * 1.25} y={3.5} rt={0.24} rb={0.2} h={1} z={s * 0.08} />
-          <Joint x={s * 1.3} y={2.95} r={0.22} />
-          <Limb x={s * 1.32} y={2.42} rt={0.22} rb={0.18} h={0.95} />
-          <mesh position={[s * 1.34, 1.85, 0]}>
-            <dodecahedronGeometry args={[0.24, 0]} />
-            <Solid rough={0.5} />
-          </mesh>
-        </group>
+      <mesh geometry={robe}>{bronze}</mesh>
+      {[
+        [2.45, 0.66],
+        [3.74, 0.93],
+      ].map(([y, r]) => (
+        <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.72, 1]}>
+          <torusGeometry args={[r, 0.014, 8, 96]} />
+          {gilt}
+        </mesh>
       ))}
-      <mesh position={[0, 2.62, 0]} rotation={[0, Math.PI / 6, 0]}>
-        <cylinderGeometry args={[0.7, 0.6, 0.35, 6]} />
-        <Solid rough={0.5} />
+      {sleeves.map((g, i) => (
+        <mesh key={i} geometry={g}>
+          {bronze}
+        </mesh>
+      ))}
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * 0.08, 2.66, 0.66]} scale={[0.11, 0.15, 0.12]}>
+          <sphereGeometry args={[1, 24, 16]} />
+          {bronze}
+        </mesh>
+      ))}
+      {/* A long sword held point-down between the clasped hands. */}
+      <mesh position={[0, 1.42, 0.74]}>
+        <boxGeometry args={[0.1, 2.2, 0.018]} />
+        <meshPhysicalMaterial color="#d9dde3" metalness={1} roughness={0.18} />
       </mesh>
-      <mesh position={[0, 3.55, 0]} rotation={[0, Math.PI / 6, 0]}>
-        <cylinderGeometry args={[1, 0.72, 1.5, 6]} />
-        <Solid color={ARMOUR} rough={0.45} />
+      <mesh position={[0, 0.3, 0.74]} rotation={[0, 0, Math.PI / 4]}>
+        <boxGeometry args={[0.07, 0.07, 0.016]} />
+        <meshPhysicalMaterial color="#d9dde3" metalness={1} roughness={0.18} />
       </mesh>
-      <mesh position={[0, 2.82, 0]} rotation={[0, Math.PI / 6, 0]}>
-        <cylinderGeometry args={[0.75, 0.75, 0.06, 6]} />
-        <Glow color={AMBER_DEEP} base={0.6} />
+      <mesh position={[0, 2.55, 0.74]}>
+        <boxGeometry args={[0.62, 0.055, 0.07]} />
+        {gilt}
       </mesh>
-      <mesh position={[0.4, 3.95, 0.86]} rotation={[Math.PI / 2 - 0.15, 0, 0]}>
-        <cylinderGeometry args={[0.15, 0.15, 0.04, 6]} />
+      <mesh position={[0, 2.86, 0.74]}>
+        <sphereGeometry args={[0.07, 16, 12]} />
         <Glow color={AMBER} base={1.4} />
       </mesh>
-      <mesh position={[0, 4.42, 0]}>
-        <cylinderGeometry args={[0.22, 0.3, 0.25, 6]} />
-        <Solid rough={0.5} />
-      </mesh>
-      <group ref={head} position={[0, 4.55, 0]}>
-        <mesh position={[0, 0.42, 0]} rotation={[0, Math.PI / 8, 0]}>
-          <cylinderGeometry args={[0.46, 0.52, 0.8, 8]} />
-          <Solid color={ARMOUR} rough={0.45} />
+      <group ref={head} position={[0, 4.05, 0]}>
+        <mesh position={[0, 0.5, 0.02]} scale={[0.86, 1.12, 0.92]}>
+          <sphereGeometry args={[0.42, 32, 24]} />
+          <meshStandardMaterial color="#07080c" roughness={0.7} />
         </mesh>
-        <mesh position={[0, 0.88, 0]} rotation={[0, Math.PI / 8, 0]}>
-          <cylinderGeometry args={[0.3, 0.46, 0.14, 8]} />
-          <Solid color={ARMOUR} rough={0.45} />
+        <mesh position={[0, 0.5, 0]} scale={[1, 1.22, 1.06]}>
+          <sphereGeometry args={[0.5, 48, 32, Math.PI / 2 + 0.85, 2 * Math.PI - 1.7, 0, Math.PI * 0.78]} />
+          <meshPhysicalMaterial color={BRONZE} metalness={0.85} roughness={0.34} clearcoat={0.35} side={DoubleSide} />
         </mesh>
-        <mesh position={[0, 0.48, 0]}>
-          <cylinderGeometry args={[0.535, 0.535, 0.2, 16, 1, true, -1.1, 2.2]} />
+        <mesh position={[0, 0.52, 0.02]}>
+          <cylinderGeometry args={[0.37, 0.37, 0.045, 32, 1, true, -0.65, 1.3]} />
           <meshStandardMaterial ref={visor} color={NIGHT} emissive={BONE} emissiveIntensity={1.6} roughness={0.3} side={DoubleSide} />
         </mesh>
-        <group ref={scanner} position={[0, 0.48, 0]}>
-          <mesh position={[0, 0, 0.55]}>
-            <boxGeometry args={[0.16, 0.13, 0.03]} />
+        <group ref={scanner} position={[0, 0.52, 0.02]}>
+          <mesh position={[0, 0, 0.375]}>
+            <boxGeometry args={[0.07, 0.03, 0.01]} />
             <meshBasicMaterial color={BONE} />
           </mesh>
         </group>
-        <mesh position={[0.3, 1.1, -0.1]}>
-          <cylinderGeometry args={[0.015, 0.015, 0.36, 5]} />
-          <Solid />
-        </mesh>
-        <mesh position={[0.3, 1.3, -0.1]}>
-          <sphereGeometry args={[0.04, 8, 6]} />
-          <Glow color={AMBER} base={2} />
-        </mesh>
       </group>
     </group>
   )
