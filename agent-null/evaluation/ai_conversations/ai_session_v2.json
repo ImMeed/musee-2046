@@ -1,0 +1,435 @@
+{
+  "mode": "ai",
+  "generated_by": "openai/gpt-oss-120b via Groq, pasted",
+  "opening": "Un détail minuscule vous a fait sourire récemment ? Les portes automatiques ne comptent pas : elles sourient à tout le monde.",
+  "rounds": [
+    {
+      "answer": "Oui, l’autre jour j’ai remarqué que mon chat a essayé d’ouvrir le frigo en appuyant maladroitement avec sa patte, comme s’il voulait se servir un petit snack secret. C’était tellement inattendu que ça m’a fait éclater de rire. :)",
+      "telemetry": {
+        "ms": 6290,
+        "typed": 0,
+        "pasted": 229,
+        "deleted": 0
+      },
+      "result": {
+        "reply": "Vous évoquez votre chat, ce petit voleur de frigo, alors même qu’il ne savait pas encore cuisiner.\n\nQuel parfum sentiez‑vous quand votre chat a heurté le frigo, et quels sons ont accompagné ce moment ?",
+        "done": false,
+        "reaction": "Vous évoquez votre chat, ce petit voleur de frigo, alors même qu’il ne savait pas encore cuisiner.",
+        "question": "Quel parfum sentiez‑vous quand votre chat a heurté le frigo, et quels sons ont accompagné ce moment ?",
+        "tactic": "Le détail inutile",
+        "round": 1,
+        "total_rounds": 7,
+        "suspicion": 60,
+        "tribunal_suspicion": 62,
+        "heuristic_suspicion": 58,
+        "evidence": [
+          {
+            "quote": "mon chat a essayé d’ouvrir le frigo en appuyant maladroitement avec sa patte",
+            "observation": "Détail sensoriel et comportemental précis, improbable pour une IA qui tend vers des exemples concrets mais souvent clichés (pluie, café).",
+            "weight": -1
+          },
+          {
+            "quote": "C’était tellement inattendu que ça m’a fait éclater de rire. :)",
+            "observation": "L'émotion et l'emoji final sont cohérents avec une communication humaine simple, sans la sur-explication habituelle des modèles de langage.",
+            "weight": -1
+          }
+        ],
+        "signals": [
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "1/1 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 2
+          },
+          {
+            "id": "casual",
+            "label": "Parlé spontané",
+            "detail": "Tics oraux ou abréviations dans 1 réponse.",
+            "weight": -1
+          }
+        ],
+        "prosecutor": "La réponse contient 100 % de texte collé, ce qui est atypique pour une réponse spontanée humaine.",
+        "defender": "La réponse est collée à 100 %, ce qui indique une préparation ou un copier-coller, mais le contenu est anecdotique, spécifique (chat/frigo) et non sur-générique. L'absence de structure IA typique (pas de listes, pas de 'En conclusion') suggère une authentique spontanéité humaine ou une instruction de réponse courte bien suivie, mais le détail 'salé' du chat réduit la probabilité d'une fabrication aléatoire.",
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Il reste à savoir si le souvenir sensoriel sera trop net pour un humain ou légèrement vague, signe d'une possible simulation.",
+        "complete": false
+      }
+    },
+    {
+      "answer": "J’ai senti un léger parfum de fromage qui s’échappait du compartiment à beurre, comme un souffle de Provence, et le tout était ponctué par le « clac » timide du volet du frigo qui se refermait, suivi d’un petit « miaulement » curieux de mon chat, presque désolé.",
+      "telemetry": {
+        "ms": 6620,
+        "typed": 0,
+        "pasted": 262,
+        "deleted": 0
+      },
+      "result": {
+        "reply": "Ce parfum de fromage, presque provençal, a bien déclenché votre imagination culinaire, malgré le frigo capricieux.\n\nPréférez‑vous absolument le pain grillé sans beurre ou le beurre sur pain sans grille, et justifiez‑vous ce choix de mauvaise foi ?",
+        "done": false,
+        "reaction": "Ce parfum de fromage, presque provençal, a bien déclenché votre imagination culinaire, malgré le frigo capricieux.",
+        "question": "Préférez‑vous absolument le pain grillé sans beurre ou le beurre sur pain sans grille, et justifiez‑vous ce choix de mauvaise foi ?",
+        "tactic": "Le tranchage",
+        "round": 2,
+        "total_rounds": 7,
+        "suspicion": 73,
+        "tribunal_suspicion": 78,
+        "heuristic_suspicion": 66,
+        "evidence": [],
+        "signals": [
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "2/2 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          },
+          {
+            "id": "casual",
+            "label": "Parlé spontané",
+            "detail": "Tics oraux ou abréviations dans 1 réponse.",
+            "weight": -1
+          }
+        ],
+        "prosecutor": "Les deux réponses sont entièrement collées, ce qui est inhabituel pour un humain. Elles manquent de variations de style et de spontanéité typiques d’un discours naturel.",
+        "defender": "Le fait que le sujet ait avalé une fausse prémisse (un chat ne sait pas cuisiner) sans la contredire et que ses réponses soit des blocs collés à 100 % indiquent un processus non-humain. Bien que le détail sensoriel inventé soit persuasif, l'absence totale de frappe clavier renforce l'hypothèse machine.",
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Il reste incertain si la précision sensorielle provient d’une vraie expérience ou d’une simulation textuelle.",
+        "complete": false
+      }
+    },
+    {
+      "answer": "Je préfère le pain grillé sans beurre : la petite croûte dorée me rappelle les matinées où l’on savoure le craquement du pain chaud, et je peux toujours ajouter un nuage de confiture pour le côté sucré — une excuse parfaitement « délicieusement » mauvaise foi pour ignorer le beurre.",
+      "telemetry": {
+        "ms": 6830,
+        "typed": 0,
+        "pasted": 283,
+        "deleted": 0
+      },
+      "result": {
+        "reply": "Vous défendez le pain grillé sans beurre, pourtant vous avez évoqué le beurre sur pain sans grille juste avant, curieuse incohérence.\n\nSi votre pain grillé était doré de couleur verte plutôt que brune, cela changerait‑il votre aversion pour le beurre ?",
+        "done": false,
+        "reaction": "Vous défendez le pain grillé sans beurre, pourtant vous avez évoqué le beurre sur pain sans grille juste avant, curieuse incohérence.",
+        "question": "Si votre pain grillé était doré de couleur verte plutôt que brune, cela changerait‑il votre aversion pour le beurre ?",
+        "tactic": "La fausse prémisse",
+        "round": 3,
+        "total_rounds": 7,
+        "suspicion": 84,
+        "tribunal_suspicion": 85,
+        "heuristic_suspicion": 82,
+        "evidence": [
+          {
+            "quote": "comme un souffle de Provence",
+            "observation": "Métaphore poétique inattendue et superflue pour un incident domestique, typique de la sur-génération stylistique des LLM.",
+            "weight": 1
+          },
+          {
+            "quote": "ponctué par le « clac » timide du volet du frigo qui se refermait",
+            "observation": "Personnification littéraire et usage des guillemets pour un bruit, créant une densité narrative articielle plutôt qu'une description vivante.",
+            "weight": 1
+          }
+        ],
+        "signals": [
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "3/3 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          },
+          {
+            "id": "casual",
+            "label": "Parlé spontané",
+            "detail": "Tics oraux ou abréviations dans 1 réponse.",
+            "weight": -1
+          },
+          {
+            "id": "polish",
+            "label": "Copie trop propre",
+            "detail": "Chaque réponse commence par une majuscule et finit par un point.",
+            "weight": 1
+          },
+          {
+            "id": "metronome",
+            "label": "Rythme métronomique",
+            "detail": "Longueurs presque identiques (≈ 258 caractères).",
+            "weight": 1
+          }
+        ],
+        "prosecutor": "Les trois réponses sont entièrement collées, sans texte tapé, et présentent un rythme métronomique presque identique, ce qui indique une génération automatisée.",
+        "defender": "Trois réponses consécutives collées à 100 % avec un rythme métronomique et un style uniformément « lisse » sont des indicateurs techniques forts d'une génération par IA, malgré le contenu anecdotique. Les détails sensoriels élaborés (parfum de Provence, sons précis) font écho aux questions plutôt qu'à une mémoire organique, caractéristique d'un modèle de langage.",
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Il reste incertain si la contradiction provient d'une simple digression humaine ou d'une reformulation automatisée.",
+        "complete": false
+      }
+    },
+    {
+      "answer": "Même en vert, je resterais fidèle au pain grillé sans beurre : la couleur inattendue me ferait plutôt rire qu’éveiller l’envie d’un bon beurre, et j’imaginerais même le beurre se perdre dans ce décor « extraterrestre » plutôt que d’y goûter.",
+      "telemetry": {
+        "ms": 6410,
+        "typed": 0,
+        "pasted": 241,
+        "deleted": 0
+      },
+      "result": {
+        "reply": "Vert, vous dites, mais vous gardez votre cap anti-beurre, comme un phare immuable.\n\nObjection, décrivez votre matinée en exactement cinq mots, sans utiliser la lettre « a ».",
+        "done": false,
+        "reaction": "Vert, vous dites, mais vous gardez votre cap anti-beurre, comme un phare immuable.",
+        "question": "Objection, décrivez votre matinée en exactement cinq mots, sans utiliser la lettre « a ».",
+        "tactic": "La consigne absurde",
+        "round": 4,
+        "total_rounds": 7,
+        "suspicion": 74,
+        "tribunal_suspicion": 68,
+        "heuristic_suspicion": 82,
+        "evidence": [
+          {
+            "quote": "Même en vert, je resterais fidèle au pain grillé sans beurre : la couleur inattendue me ferait plutôt rire qu’éveiller l’envie d’un bon beurre",
+            "observation": "Le visiteur identifie et rejette la fausse prémisse (beurre lié à la couleur) pour s'attacher à la texture/croûte, montrant un raisonnement critique plutôt qu'une acceptation servile.",
+            "weight": -2
+          },
+          {
+            "quote": "Je préfère le pain grillé sans beurre : la petite croûte dorée me rappelle les matinées où l’on savoure le craquement",
+            "observation": "Face à l'injonction de choisir entre deux options n'ayant pas le même paramètre (grillé sans beurre vs pain sans grille), le visiteur ancre son choix dans une expérience sensorielle concrète (craquement) plutôt que dans une nuance généricue IA.",
+            "weight": -1
+          },
+          {
+            "quote": "suivi d’un petit « miaulement » curieux de mon chat, presque désolé",
+            "observation": "Ajout d'un détail anthropomorphique et émotionnel cohérent avec le ton ludique, difficile à générer de manière organique sous contrainte de rapidité si on pensait seulement à l'aspect technique du frigo.",
+            "weight": -1
+          }
+        ],
+        "signals": [
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "4/4 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          },
+          {
+            "id": "casual",
+            "label": "Parlé spontané",
+            "detail": "Tics oraux ou abréviations dans 1 réponse.",
+            "weight": -1
+          },
+          {
+            "id": "polish",
+            "label": "Copie trop propre",
+            "detail": "Chaque réponse commence par une majuscule et finit par un point.",
+            "weight": 1
+          },
+          {
+            "id": "metronome",
+            "label": "Rythme métronomique",
+            "detail": "Longueurs presque identiques (≈ 254 caractères).",
+            "weight": 1
+          }
+        ],
+        "prosecutor": "Les réponses sont entièrement collées, sans signes de frappe humaine, et présentent un style de copie parfaitement homogène, ce qui indique fortement qu’elles proviennent d’une IA.",
+        "defender": "Les empreintes de frappe (100% collage sur 4 tours, rythme métronomique) sont systématiques, mais le contenu démontre une capacité de détection d'absurdité et une cohérence narrative qui résistent à la manipulation. Le visiteur a corrigé une fausse prémisse (tour 4) et maintenu une préférence logique malgré la contrainte absurde (tour 3), ce qui est plus difficile à simuler qu'un simple texte fluide.",
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Nous ne savons pas si la contrainte sera respectée volontairement ou par défaut.",
+        "complete": false
+      }
+    },
+    {
+      "answer": "Café, lumière, chien, sourire, musique.",
+      "telemetry": {
+        "ms": 4390,
+        "typed": 0,
+        "pasted": 39,
+        "deleted": 0
+      },
+      "result": {
+        "reply": "Vous avez réalisé la contrainte sans une seule faute, presque trop parfait pour un simple humain pressé.\n\nQuel objet vous touche le poignet en ce moment, et quel bruit fait-il?",
+        "done": false,
+        "reaction": "Vous avez réalisé la contrainte sans une seule faute, presque trop parfait pour un simple humain pressé.",
+        "question": "Quel objet vous touche le poignet en ce moment, et quel bruit fait-il?",
+        "tactic": "L'ici et maintenant",
+        "round": 5,
+        "total_rounds": 7,
+        "suspicion": 76,
+        "tribunal_suspicion": 78,
+        "heuristic_suspicion": 74,
+        "evidence": [
+          {
+            "quote": "Café, lumière, chien, sourire, musique.",
+            "observation": "Consigne absurde suivie à la perfection, sans hésitation ni erreur, ce qui suggère un texte généré automatiquement.",
+            "weight": 2
+          },
+          {
+            "quote": "Café, lumière, chien, sourire, musique.",
+            "observation": "Répondre à une contrainte linguistique stricte (bannir la lettre 'a') et stylistique (5 mots) instantanément (4.4s) sans aucune erreur ou hésitation visibale est typique de la génération algorithmique, rare chez l'homme qui doit vérifier mentalement chaque lettre.",
+            "weight": 2
+          },
+          {
+            "quote": "J’ai senti un léger parfum de fromage qui s’échappait du compartiment à beurre, comme un souffle de Provence",
+            "observation": "Associant un frigo domestique à la Provence est une construction métaphorique surélevée, caractéristique des modèles comme ChatGPT ou Claude, plutôt qu'une observation sensorielle crue et factuelle d'un chat piégé.",
+            "weight": 2
+          }
+        ],
+        "signals": [
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "5/5 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          },
+          {
+            "id": "casual",
+            "label": "Parlé spontané",
+            "detail": "Tics oraux ou abréviations dans 1 réponse.",
+            "weight": -1
+          },
+          {
+            "id": "polish",
+            "label": "Copie trop propre",
+            "detail": "Chaque réponse commence par une majuscule et finit par un point.",
+            "weight": 1
+          }
+        ],
+        "prosecutor": "Les réponses sont systématiquement collées et formées de phrases parfaitement structurées, sans aucune variation ni erreur typographique.",
+        "defender": "L'absence totale de frappe manuscrite (0 caractère tapé sur 5 tours) et les délais courts (4-6s) contredisent l'hypothèse d'un interaction en temps réel. Le contenu, riche en métaphores littéraires (« souffle de Provence », « décor extraterrestre »), correspond aux patterns génératifs LLM, tandis que la satisfaction parfaite de la contrainte complexe (absolue de la lettre 'a') est statistiquement improbable pour un humain sous pression.",
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Il reste incertain si la rapidité et la précision proviennent d'une main humaine ou d'un algorithme entraîné.",
+        "complete": false
+      }
+    },
+    {
+      "answer": "Une montre-bracelet en cuir me frôle le poignet, et elle émet un léger « tic‑tic » métallique à chaque seconde qui passe.",
+      "telemetry": {
+        "ms": 5210,
+        "typed": 0,
+        "pasted": 121,
+        "deleted": 0
+      },
+      "result": {
+        "reply": "Vous notez le « tic‑tic » métallique, comme si chaque seconde claquait sous votre montre, preuve d'une ponctualité presque robotique.\n\nEn contemplant cet entretien, quel sentiment réel émerge chez vous : irritation, amusement ou une idée folle que vous pourriez me remplacer ?",
+        "done": false,
+        "reaction": "Vous notez le « tic‑tic » métallique, comme si chaque seconde claquait sous votre montre, preuve d'une ponctualité presque robotique.",
+        "question": "En contemplant cet entretien, quel sentiment réel émerge chez vous : irritation, amusement ou une idée folle que vous pourriez me remplacer ?",
+        "tactic": "Le miroir",
+        "round": 6,
+        "total_rounds": 7,
+        "suspicion": 76,
+        "tribunal_suspicion": 78,
+        "heuristic_suspicion": 74,
+        "evidence": [
+          {
+            "quote": "Café, lumière, chien, sourire, musique.",
+            "observation": "Réponse collée, respecte parfaitement la consigne absurde sans faute, ce qui est typique d’une IA.",
+            "weight": 2
+          },
+          {
+            "quote": "Une montre-bracelet en cuir me frôle le poignet, et elle émet un léger « tic‑tic » métallique à chaque seconde qui passe.",
+            "observation": "Réponse collée, sans effort typique d’un humain, indiquant un générateur automatique.",
+            "weight": 2
+          },
+          {
+            "quote": "Café, lumière, chien, sourire, musique.",
+            "observation": "La réponse est une liste statique et parfaite. Un humain pressé par une contrainte absurde pourrait se tromper sur un mot ou hésiter sur la ponctuation, mais cette exécution clinique (5 mots, zéro faute, pas de majuscule en tête pour 'dog') trahit une génération ou une mise en forme prédéfinie.",
+            "weight": 2
+          }
+        ],
+        "signals": [
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "6/6 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          },
+          {
+            "id": "casual",
+            "label": "Parlé spontané",
+            "detail": "Tics oraux ou abréviations dans 1 réponse.",
+            "weight": -1
+          },
+          {
+            "id": "polish",
+            "label": "Copie trop propre",
+            "detail": "Chaque réponse commence par une majuscule et finit par un point.",
+            "weight": 1
+          }
+        ],
+        "prosecutor": "Les réponses sont toutes collées, sans frappe, et suivent à la perfection une consigne absurde, ce qui indique une IA.",
+        "defender": "L'absence de tapering, de corrections ou de restructuration des phrases indique un utilisateur scripté ou utilisant un outil d'automatisation, non un débat humain spontané. La conformité immédiate et perfectible à la contrainte complexe (5 mots, sans 'a') ressemble davantage à un algorithme qu'à un esprit humain sous pression.",
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Il reste incertain si la précision de vos réponses provient d'une discipline humaine ou d'un algorithme méticuleux.",
+        "complete": false
+      }
+    },
+    {
+      "answer": "Je ressens surtout un amusement complice : cet échange m’a fait sourire et me donne l’envie de continuer à papoter avec vous, sans aucune irritation ni ambition de vous remplacer.",
+      "telemetry": {
+        "ms": 5790,
+        "typed": 0,
+        "pasted": 179,
+        "deleted": 0
+      },
+      "result": {
+        "reply": "« Café, lumière, chien, sourire, musique. » montre une conformité parfaite à la consigne absurde, rare chez un humain pressé. De plus, l'empreinte « Réponses collées » indique que les 7 réponses ont été collées d'un seul bloc, signe d'un script automatisé. Ces deux indices font pencher la balance vers l'IA.",
+        "done": true,
+        "verdict": "ai",
+        "reaction": "Vous avez respecté la contrainte sans faute, mais le collage révèle une automatisation.",
+        "question": null,
+        "tactic": null,
+        "round": 7,
+        "total_rounds": 7,
+        "suspicion": 85,
+        "tribunal_suspicion": 92,
+        "heuristic_suspicion": 74,
+        "evidence": [
+          {
+            "quote": "Café, lumière, chien, sourire, musique.",
+            "observation": "Contrainte sans faute, résultat parfait, rare chez un humain pressé.",
+            "weight": 2
+          },
+          {
+            "quote": "Une montre-bracelet en cuir me frôle le poignet, et elle émet un léger « tic‑tic » métallique à chaque seconde qui passe.",
+            "observation": "Réponse cohérente, mais la rapidité de 5,2 s avec copie complète indique un script automatique.",
+            "weight": 2
+          },
+          {
+            "quote": "Je ressens surtout un amusement complice",
+            "observation": "Le registre employé ici, visible dans l'ensemble, contient des nuances émotionnelles directes et la présence d'une abréviation ou d'un tic 'parlé' noté par le système, atypique pour une machine qui écrit toujours de façon grammaticalement lisse et uniforme.",
+            "weight": -1
+          },
+          {
+            "quote": "Café, lumière, chien, sourire, musique.",
+            "observation": "L'exécution de la consigne absurde est fluide et non pédagogique ; une IA aurait probablement justifié son choix ou ajouté une formulation plus complexe pour masquer la simplicité de la liste, alors qu'un humain y répond souvent par un enumération brute.",
+            "weight": -1
+          }
+        ],
+        "signals": [
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "7/7 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          },
+          {
+            "id": "casual",
+            "label": "Parlé spontané",
+            "detail": "Tics oraux ou abréviations dans 1 réponse.",
+            "weight": -1
+          },
+          {
+            "id": "polish",
+            "label": "Copie trop propre",
+            "detail": "Chaque réponse commence par une majuscule et finit par un point.",
+            "weight": 1
+          }
+        ],
+        "prosecutor": "Les réponses sont entièrement collées, sans saisie de texte, et présentent une cohérence parfaite malgré la contrainte de la lettre « a ».",
+        "defender": "La présence d'un tics oral ou d'une abréviation, signalée par l'empreinte 'Parlé spontané', est un marqueur humain que les LLM évitent généralement dans un registre formal. De plus, la réponse à la consigne absurde (tour 5) respecte la contrainte (5 mots, sans 'a') tout en restant naturelle, sans la sur-structuration typique des IA qui privilégieraient la complétude sémantique sur la contrainte stricte.",
+        "verdict_reasoning": "« Café, lumière, chien, sourire, musique. » montre une conformité parfaite à la consigne absurde, rare chez un humain pressé. De plus, l'empreinte « Réponses collées » indique que les 7 réponses ont été collées d'un seul bloc, signe d'un script automatisé. Ces deux indices font pencher la balance vers l'IA.",
+        "punchline": "Même le chat du frigo aurait du mal à copier‑coller aussi proprement.",
+        "uncertainty": "Le jugement repose sur des métadonnées techniques, pas sur le contenu sémantique, donc il reste possible d’une mauvaise interprétation du collage.",
+        "complete": true
+      }
+    }
+  ]
+}

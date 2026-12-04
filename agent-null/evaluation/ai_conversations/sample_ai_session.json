@@ -1,0 +1,14 @@
+{
+  "status": "illustrative test fixture; not a live Groq run",
+  "source": "synthetic AI-style test answers; no detector outcome claimed",
+  "answers": [
+    "Un chat a essayé de s'asseoir dans une boîte beaucoup trop petite, avec une confiance admirable.",
+    "J'ai choisi le café plutôt que le thé parce que j'en bois chaque matin.",
+    "Je garderais une vieille photo, même si elle est floue, parce que le moment compte plus que la qualité.",
+    "Je dirais que je préfère planifier, mais je change souvent d'avis quand un ami propose une sortie.",
+    "Une fois, j'ai raté mon arrêt de bus en lisant et j'ai dû rentrer à pied.",
+    "Je choisirais de comprendre toutes les langues, surtout pour éviter les menus traduits bizarrement.",
+    "Je ne peux pas prouver d'où vient un texte à partir de son style; les indices sont seulement des impressions."
+  ],
+  "note": "Run these answers through the live app to create a genuine recorded AI conversation, including actual adaptive questions, evidence, suspicion, and verdict."
+}

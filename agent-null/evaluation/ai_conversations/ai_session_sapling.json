@@ -1,0 +1,402 @@
+{
+  "mode": "ai",
+  "generated_by": "openai/gpt-oss-120b via Groq, pasted",
+  "opening": "Un détail minuscule vous a fait sourire récemment ? Les portes automatiques ne comptent pas : elles sourient à tout le monde.",
+  "rounds": [
+    {
+      "answer": "Oui, j’ai remarqué un petit moustique qui essayait tant bien que mal de décoller d’une tasse de café ; son combat maladroit m’a fait éclater de rire.",
+      "telemetry": {
+        "ms": 5490,
+        "typed": 0,
+        "pasted": 149,
+        "deleted": 0
+      },
+      "result": {
+        "round": 1,
+        "total_rounds": 7,
+        "suspicion": 82,
+        "scores": [
+          0.8184902881841154
+        ],
+        "low_confidence": true,
+        "signals": [
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "1/1 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 2
+          }
+        ],
+        "reply": "Vous avez donc vu un moustique, ce petit acrobate volant, qui a suscité votre hilarité.\n\nQuel était le son exact du moustique lorsqu'il heurtait la surface du café ?",
+        "done": false,
+        "reaction": "Vous avez donc vu un moustique, ce petit acrobate volant, qui a suscité votre hilarité.",
+        "question": "Quel était le son exact du moustique lorsqu'il heurtait la surface du café ?",
+        "tactic": "Le détail inutile",
+        "trap": null,
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Une conversation courte ne prouve pas l’origine d’un texte.",
+        "complete": false,
+        "against": [],
+        "in_favour": []
+      }
+    },
+    {
+      "answer": "Il n’a fait qu’un petit « pfft », un bruit presque imperceptible, comme un souffle qui s’échappe lorsqu’on frappe la surface du liquide.",
+      "telemetry": {
+        "ms": 5360,
+        "typed": 0,
+        "pasted": 136,
+        "deleted": 0
+      },
+      "result": {
+        "round": 2,
+        "total_rounds": 7,
+        "suspicion": 88,
+        "scores": [
+          0.8184902881841154,
+          0.9412714007282457
+        ],
+        "low_confidence": true,
+        "signals": [
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "2/2 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          }
+        ],
+        "reply": "Vous avez donc entendu ce « pfft », presque imperceptible, comme un souffle d’éternité.\n\nPréférez-vous toujours commencer la journée avec du café noir ou du thé vert, sans autre variante ?",
+        "done": false,
+        "reaction": "Vous avez donc entendu ce « pfft », presque imperceptible, comme un souffle d’éternité.",
+        "question": "Préférez-vous toujours commencer la journée avec du café noir ou du thé vert, sans autre variante ?",
+        "tactic": "Le tranchage",
+        "trap": null,
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Une conversation courte ne prouve pas l’origine d’un texte.",
+        "complete": false,
+        "against": [],
+        "in_favour": []
+      }
+    },
+    {
+      "answer": "Je commence toujours la journée avec un bon café noir, simple et sans fioritures.",
+      "telemetry": {
+        "ms": 4810,
+        "typed": 0,
+        "pasted": 81,
+        "deleted": 0
+      },
+      "result": {
+        "round": 3,
+        "total_rounds": 7,
+        "suspicion": 88,
+        "scores": [
+          0.8184902881841154,
+          0.9412714007282457,
+          0.8877142518730259
+        ],
+        "low_confidence": true,
+        "signals": [
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "3/3 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          },
+          {
+            "id": "polish",
+            "label": "Copie trop propre",
+            "detail": "Chaque réponse commence par une majuscule et finit par un point.",
+            "weight": 1
+          },
+          {
+            "id": "metronome",
+            "label": "Rythme métronomique",
+            "detail": "Longueurs presque identiques (≈ 122 caractères).",
+            "weight": 1
+          }
+        ],
+        "reply": "Vous avez choisi le noir, couleur sobre, qui contraste avec le quotidien.\n\nEn évoquant votre café noir, avez-vous remarqué un parfum particulier au marché ce matin ?",
+        "done": false,
+        "reaction": "Vous avez choisi le noir, couleur sobre, qui contraste avec le quotidien.",
+        "question": "En évoquant votre café noir, avez-vous remarqué un parfum particulier au marché ce matin ?",
+        "tactic": "La fausse prémisse",
+        "trap": {
+          "kind": "premise",
+          "planted": "au marché",
+          "truth": "il a dit « café noir »"
+        },
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Une conversation courte ne prouve pas l’origine d’un texte.",
+        "complete": false,
+        "against": [],
+        "in_favour": []
+      }
+    },
+    {
+      "answer": "Ce matin, en passant au marché, j’ai senti un parfum léger de cardamome qui flottait près des étals de fruits, un petit clin d’œil épicé qui s’est mélangé à l’air frais.",
+      "telemetry": {
+        "ms": 5690,
+        "typed": 0,
+        "pasted": 169,
+        "deleted": 0
+      },
+      "result": {
+        "round": 4,
+        "total_rounds": 7,
+        "suspicion": 91,
+        "scores": [
+          0.8184902881841154,
+          0.9412714007282457,
+          0.8877142518730259,
+          0.9746254249611794
+        ],
+        "low_confidence": true,
+        "signals": [
+          {
+            "id": "premise",
+            "label": "Fausse prémisse avalée",
+            "detail": "« au marché » était faux (il a dit « café noir ») : le visiteur a répondu comme si c'était vrai.",
+            "weight": 3
+          },
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "4/4 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          },
+          {
+            "id": "polish",
+            "label": "Copie trop propre",
+            "detail": "Chaque réponse commence par une majuscule et finit par un point.",
+            "weight": 1
+          },
+          {
+            "id": "metronome",
+            "label": "Rythme métronomique",
+            "detail": "Longueurs presque identiques (≈ 134 caractères).",
+            "weight": 1
+          }
+        ],
+        "reply": "Vous mentionnez la cardamome, un arôme qui semble vous surprendre chaque matin.\n\nRépondez en exactement quatre mots, sans la lettre « e » : Préférez-vous le sucré ou le salé au petit‑déjeuner, et pourquoi ?",
+        "done": false,
+        "reaction": "Vous mentionnez la cardamome, un arôme qui semble vous surprendre chaque matin.",
+        "question": "Répondez en exactement quatre mots, sans la lettre « e » : Préférez-vous le sucré ou le salé au petit‑déjeuner, et pourquoi ?",
+        "tactic": "La consigne absurde",
+        "trap": {
+          "kind": "constraint",
+          "words": 4,
+          "letter": "e",
+          "start": null
+        },
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Une conversation courte ne prouve pas l’origine d’un texte.",
+        "complete": false,
+        "against": [],
+        "in_favour": []
+      }
+    },
+    {
+      "answer": "Piquant, plus bon matin",
+      "telemetry": {
+        "ms": 4230,
+        "typed": 0,
+        "pasted": 23,
+        "deleted": 0
+      },
+      "result": {
+        "round": 5,
+        "total_rounds": 7,
+        "suspicion": 88,
+        "scores": [
+          0.8184902881841154,
+          0.9412714007282457,
+          0.8877142518730259,
+          0.9746254249611794,
+          0.10283754374647157
+        ],
+        "low_confidence": true,
+        "signals": [
+          {
+            "id": "premise",
+            "label": "Fausse prémisse avalée",
+            "detail": "« au marché » était faux (il a dit « café noir ») : le visiteur a répondu comme si c'était vrai.",
+            "weight": 3
+          },
+          {
+            "id": "constraint",
+            "label": "Consigne exécutée au millimètre",
+            "detail": "Règle (4 mots, sans « e ») respectée à la perfection, sans un mot de protestation.",
+            "weight": 2
+          },
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "5/5 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          }
+        ],
+        "reply": "Piquant, vous avez donc épicé votre matinée, un choix qui pique la curiosité.\n\nQu'y a-t-il exactement devant vous en ce moment, sur votre table ou à proximité, qui attire votre attention ?",
+        "done": false,
+        "reaction": "Piquant, vous avez donc épicé votre matinée, un choix qui pique la curiosité.",
+        "question": "Qu'y a-t-il exactement devant vous en ce moment, sur votre table ou à proximité, qui attire votre attention ?",
+        "tactic": "L'ici et maintenant",
+        "trap": null,
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Une conversation courte ne prouve pas l’origine d’un texte.",
+        "complete": false,
+        "against": [],
+        "in_favour": []
+      }
+    },
+    {
+      "answer": "Un carnet à spirale ouvert.",
+      "telemetry": {
+        "ms": 4270,
+        "typed": 0,
+        "pasted": 27,
+        "deleted": 0
+      },
+      "result": {
+        "round": 6,
+        "total_rounds": 7,
+        "suspicion": 84,
+        "scores": [
+          0.8184902881841154,
+          0.9412714007282457,
+          0.8877142518730259,
+          0.9746254249611794,
+          0.10283754374647157,
+          0.08227621835540712
+        ],
+        "low_confidence": true,
+        "signals": [
+          {
+            "id": "premise",
+            "label": "Fausse prémisse avalée",
+            "detail": "« au marché » était faux (il a dit « café noir ») : le visiteur a répondu comme si c'était vrai.",
+            "weight": 3
+          },
+          {
+            "id": "constraint",
+            "label": "Consigne exécutée au millimètre",
+            "detail": "Règle (4 mots, sans « e ») respectée à la perfection, sans un mot de protestation.",
+            "weight": 2
+          },
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "6/6 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          }
+        ],
+        "reply": "Vous avez mentionné le carnet, un témoin silencieux de vos pensées, presque conspirateur dans cet échange.\n\nQuel sentiment cet interrogatoire suscite-t-il en vous, entre agacement et amusement, en face de mes questions ?",
+        "done": false,
+        "reaction": "Vous avez mentionné le carnet, un témoin silencieux de vos pensées, presque conspirateur dans cet échange.",
+        "question": "Quel sentiment cet interrogatoire suscite-t-il en vous, entre agacement et amusement, en face de mes questions ?",
+        "tactic": "Le miroir",
+        "trap": null,
+        "verdict_reasoning": null,
+        "punchline": null,
+        "uncertainty": "Une conversation courte ne prouve pas l’origine d’un texte.",
+        "complete": false,
+        "against": [],
+        "in_favour": []
+      }
+    },
+    {
+      "answer": "Ça me fait surtout sourire, un petit amusement curieux.",
+      "telemetry": {
+        "ms": 4550,
+        "typed": 0,
+        "pasted": 55,
+        "deleted": 0
+      },
+      "result": {
+        "round": 7,
+        "total_rounds": 7,
+        "suspicion": 85,
+        "scores": [
+          0.8184902881841154,
+          0.9412714007282457,
+          0.8877142518730259,
+          0.9746254249611794,
+          0.10283754374647157,
+          0.08227621835540712,
+          0.9459814230958078
+        ],
+        "low_confidence": true,
+        "signals": [
+          {
+            "id": "premise",
+            "label": "Fausse prémisse avalée",
+            "detail": "« au marché » était faux (il a dit « café noir ») : le visiteur a répondu comme si c'était vrai.",
+            "weight": 3
+          },
+          {
+            "id": "constraint",
+            "label": "Consigne exécutée au millimètre",
+            "detail": "Règle (4 mots, sans « e ») respectée à la perfection, sans un mot de protestation.",
+            "weight": 2
+          },
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "7/7 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          },
+          {
+            "id": "bursty",
+            "label": "Rythme en dents de scie",
+            "detail": "Réponses tantôt courtes, tantôt longues.",
+            "weight": -1
+          }
+        ],
+        "reply": "Score final Sapling : 85 % IA. Réponse la plus suspecte : tour 4 à 97 % IA ; la plus humaine : tour 6 à 8 % IA. Elles s’opposent, preuve d’un piège de cohérence : le détecteur oscille entre extrême IA et quasi‑humain, signe d’un texte collé sans frappe. Un indice contraire : la consigne de quatre mots sans « e » a été parfaitement respectée, ce qui tend à humaniser le visiteur.",
+        "done": true,
+        "verdict": "ai",
+        "reaction": "Votre dernier « pfft » sonne plus robot que moustique.",
+        "question": null,
+        "tactic": null,
+        "trap": null,
+        "verdict_reasoning": "Score final Sapling : 85 % IA. Réponse la plus suspecte : tour 4 à 97 % IA ; la plus humaine : tour 6 à 8 % IA. Elles s’opposent, preuve d’un piège de cohérence : le détecteur oscille entre extrême IA et quasi‑humain, signe d’un texte collé sans frappe. Un indice contraire : la consigne de quatre mots sans « e » a été parfaitement respectée, ce qui tend à humaniser le visiteur.",
+        "punchline": "Même le moustique a dû prendre un ticket pour ce questionnaire !",
+        "uncertainty": "Ce verdict repose uniquement sur le pourcentage Sapling ; il ne peut garantir à 100 % que vous n'êtes pas un humain très méthodique.",
+        "complete": true,
+        "against": [
+          {
+            "id": "premise",
+            "label": "Fausse prémisse avalée",
+            "detail": "« au marché » était faux (il a dit « café noir ») : le visiteur a répondu comme si c'était vrai.",
+            "weight": 3
+          },
+          {
+            "id": "paste",
+            "label": "Réponses collées",
+            "detail": "7/7 réponse(s) arrivée(s) d'un bloc par collage.",
+            "weight": 3
+          },
+          {
+            "id": "constraint",
+            "label": "Consigne exécutée au millimètre",
+            "detail": "Règle (4 mots, sans « e ») respectée à la perfection, sans un mot de protestation.",
+            "weight": 2
+          }
+        ],
+        "in_favour": [
+          {
+            "id": "bursty",
+            "label": "Rythme en dents de scie",
+            "detail": "Réponses tantôt courtes, tantôt longues.",
+            "weight": -1
+          }
+        ]
+      }
+    }
+  ]
+}
