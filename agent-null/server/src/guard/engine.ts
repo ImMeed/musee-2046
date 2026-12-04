@@ -1,5 +1,5 @@
 import { complete, LLMBusy, LLMUnavailable, type ChatMessage } from "../llm";
-import { OPENING, JUDGE_PROMPT, VERDICT_PROMPT, tacticFor } from "./prompts";
+import { JUDGE_PROMPT, VERDICT_PROMPT, randomOpening, tacticFor } from "./prompts";
 import { average, detect } from "./sapling";
 import { analyse, describeTyping } from "./signals";
 import { checkTrap, constraintFor, constraintText, readTrap, type Trap } from "./traps";
@@ -81,9 +81,9 @@ export async function investigate(messages: ChatMessage[], env: GuardEnv, teleme
   const answers = messages.filter(m => m.role === "user").map(m => m.content);
   const round = answers.length;
   const uncertainty = "Une conversation courte ne prouve pas l’origine d’un texte.";
-  if (!round) return { reply: OPENING, done: false, reaction: null, question: OPENING, tactic: null, trap: null,
+  if (!round) { const opening = randomOpening(); return { reply: opening, done: false, reaction: null, question: opening, tactic: null, trap: null,
     round, total_rounds: total, suspicion: 50, scores: [], low_confidence: false, signals: [],
-    verdict_reasoning: null, punchline: null, uncertainty, complete: false, against: [], in_favour: [] };
+    verdict_reasoning: null, punchline: null, uncertainty, complete: false, against: [], in_favour: [] }; }
 
   // 1. The score: Sapling, once per answer (earlier scores come back from the client).
   let lowConfidence = false;

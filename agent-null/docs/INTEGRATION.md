@@ -36,7 +36,12 @@ No KV ID or shared museum types are invented here.
 
 The entry point is `web/src/defis/guard/Panel.tsx`, default export with onClose.
 It currently wraps App.tsx; copy that file, api.ts, types.ts, witness.ts,
-Seismograph.tsx, index.css and session.css with the panel when merging. Preserve the existing React, Lucide
+Seismograph.tsx, sounds.ts and guard.css with the panel when merging.
+The panel follows musee-2046-design.md (night / amber / future tokens, Archivo +
+JetBrains Mono, square 1px buttons). All its CSS is scoped under `.guard` and
+it sizes itself on its own width (container queries), so it fits the 480px
+drawer and phones. The hall must load the Archivo and JetBrains Mono fonts;
+standalone.css and main.tsx are only the local preview, do not import them. Preserve the existing React, Lucide
 and Framer Motion dependencies and stylesheet processing.
 Register with Role A's registry:
 ```ts
@@ -44,9 +49,8 @@ Register with Role A's registry:
   hotspot: { x: 18, y: 62 }, Panel: lazy(() => import("./guard/Panel")) }
 ```
 The close button calls onClose. All requests use same-origin /api/guard.
-The standalone stylesheet currently retains its existing Tailwind v3 setup;
-when moving into the team's Tailwind v4 app, keep the component CSS and use
-the team's Tailwind import rather than copying the standalone PostCSS setup.
+guard.css is plain CSS with no Tailwind directives, so it works unchanged in
+the team's Tailwind v4 app; do not copy this shell's Tailwind v3 / PostCSS config.
 No shared museum hooks are present in this checkout. Obtain any exhibit
 context from useMuseum() when integrating; do not add independent fetches.
 

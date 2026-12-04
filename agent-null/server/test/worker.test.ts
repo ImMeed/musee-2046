@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src";
 import { analyse } from "../src/guard/signals";
-import { TACTICS } from "../src/guard/prompts";
+import { OPENINGS, TACTICS } from "../src/guard/prompts";
 import { average } from "../src/guard/sapling";
 import { checkConstraint, checkPremise, readTrap } from "../src/guard/traps";
 
@@ -77,6 +77,22 @@ describe("Worker routes", () => {
     expect((await curl.text()).split("\n").every(line => line.length <= 80)).toBe(true);
     expect(env.ASSETS.fetch).not.toHaveBeenCalled();
     expect(await (await worker.fetch(new Request("https://museum.test/"), env)).text()).toContain("<html>");
+  });
+});
+
+describe("Opening question", () => {
+  it("draws one of the five openings at random, without any API call", async () => {
+    const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
+    expect(OPENINGS).toHaveLength(5);
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const r = await post([]);
+      expect(OPENINGS).toContain(r.question);
+      expect(r.reply).toBe(r.question);
+      seen.add(r.question);
+    }
+    expect(seen.size).toBeGreaterThan(1);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 
